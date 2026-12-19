@@ -99,7 +99,7 @@ export function getPaymentMethods(
       recipient.bic,
       recipient.accountHolder,
       recipient.iban,
-      "EUR" + (amountInCents / 100).toFixed(2),
+      "EUR" + formatDecimal(amountInCents, "."),
     ];
     const fields = [
       ["Kontoinhaber", recipient.accountHolder],
@@ -116,7 +116,7 @@ export function getPaymentMethods(
   if (recipient.paypalUsername)
     actions.push({
       kind: "paypal" as const,
-      href: `https://paypal.me/${recipient.paypalUsername}/${formatDecimal(amountInCents)}`,
+      href: `https://paypal.me/${recipient.paypalUsername}/${formatDecimal(amountInCents, ".")}`,
     });
   if (recipient.wiseTag)
     actions.push({
