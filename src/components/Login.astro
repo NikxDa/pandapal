@@ -15,14 +15,14 @@ const error = Astro.url.searchParams.get("error");
 <form action="/action" method="post" class="form">
   <label class="form__label">
     E-Mail
-    <input class="form__control" type="email" name="email" autocomplete="email" required />
+    <input class="form__control" type="email" name="email" placeholder="name@example.org" autocomplete="email" required />
   </label>
   <label class="form__label">
     Passwort
     <input class="form__control"
       type="password"
       name="password"
-      placeholder="Mindestens 10 Zeichen"
+      placeholder={isRegistration ? "Mindestens 10 Zeichen" : "••••••••"}
       autocomplete={isRegistration ? "new-password" : "current-password"}
       minlength="10"
       maxlength="128"
