@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set the public HTTPS origin}
+    environment:
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set the public HTTPS origin}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set a persistent Better Auth secret}
+    expose:
+      - "4321"
+    restart: unless-stopped
+    volumes:
+      - data:/data
+
+volumes:
+  data:

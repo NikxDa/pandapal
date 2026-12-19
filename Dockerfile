@@ -19,6 +19,7 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 # Build
 FROM base AS build
+ARG BETTER_AUTH_URL
 RUN npm run build && npm prune --omit=dev
 
 # Production

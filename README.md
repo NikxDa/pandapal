@@ -38,6 +38,13 @@ docker run --rm -p 127.0.0.1:4321:4321 -v pandapay-data:/data \
 
 Alternatively run `npm run build` then `npm start` from the project root with the same environment variables. Include `dist/`, `drizzle/`, `package.json` and production dependencies. DATA_DIR defaults to `./data`. Use `npm run preview` to preview a build locally with the same variables.
 
+### Dokploy via GitHub
+
+1. Connect the GitHub provider in Dokploy and install its GitHub App with access to `NikxDa/pandapay`. In your project, create a Docker Compose service. Select GitHub as the source, this repository, branch `main`, and compose path `./compose.dokploy.yml`.
+2. In Dokploy's environment settings, set `BETTER_AUTH_URL` to the exact public origin, e.g. `https://pay.example.org`, and `BETTER_AUTH_SECRET` to a unique persistent secret generated with `openssl rand -hex 32`. The public URL is also used during the build for Astro’s proxy allowlist. Rebuild after a domain change.
+3. Point DNS to the Dokploy server. Add the same hostname under Domains, targeting service `app`, port `4321`, path `/`, with HTTPS and Let's Encrypt. Keep the container port internal.
+4. Deploy one instance. Enable Auto Deploy for redeployments on pushes to `main`. The named volume at `/data` holds SQLite, including accounts and profile photos. Keep the Compose project name stable and back up the volume before upgrades.
+
 ## Before opening registration publicly
 
 Email verification and password recovery are not configured. Profile details are public to anyone who knows or guesses the handle. PandaPay does not establish ownership of an account or confirm payments. Check PayPal.Me amount handling and GiroCode compatibility on the intended banking apps. Review abuse prevention, privacy, retention and logging of payment URLs before launch.
