@@ -1,5 +1,5 @@
 .wash {
-  --wash-paper: color-mix(in srgb, var(--color-primary) 65%, white);
+  --wash-paper: color-mix(in srgb, var(--theme-pigment, var(--color-primary)) 65%, white);
   background:
     linear-gradient(rgb(255 255 255 / 50%), rgb(255 255 255 / 50%)),
     url("/grain.png") repeat,

@@ -40,8 +40,17 @@
   accent-color: var(--color-accent);
 }
 
+/* Preserve the saved hue and keep the original pigment for the wash. */
 .checkout, .theme-hue {
-  --color-primary: hsl(var(--theme-hue) 90.43% 59.02%);
+  --theme-pigment: hsl(var(--theme-hue) 90.43% 59.02%);
+  --color-primary: hsl(var(--theme-hue) 88% 26%);
+}
+
+/* Scale chroma with lightness to keep bright hues within the sRGB gamut. */
+@supports (color: oklch(from red 49% calc(c * 0.49 / l) h)) {
+  .checkout, .theme-hue {
+    --color-primary: oklch(from var(--theme-pigment) 49% calc(c * 0.49 / l) h);
+  }
 }
 
 :root, .checkout {

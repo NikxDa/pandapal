@@ -29,6 +29,7 @@ html.checkout-root {
 }
 
 .checkout__content {
+  --button-ink: white;
   min-block-size: 100svh;
   display: grid;
   place-items: start center;
