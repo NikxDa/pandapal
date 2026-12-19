@@ -100,7 +100,7 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   assert.doesNotMatch(await (await get("/settings", ownerCookie)).text(), /DE89 3704/);
   assert.match(
     (await get(quickLink + "?method=paypal")).headers.get("location")!,
-    /paypal.me\/name\/25.50EUR/,
+    /paypal.me\/name\/25,50/,
   );
   const redirectLocation = (
     await post(ownerCookie, "create", {
@@ -136,7 +136,7 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   const paypalPath = requestPath + "?method=paypal";
   const paypalRedirect = await get(paypalPath);
   assert.equal(paypalRedirect.status, 303);
-  assert.equal(paypalRedirect.headers.get("location"), "https://paypal.me/name/25.50EUR");
+  assert.equal(paypalRedirect.headers.get("location"), "https://paypal.me/name/25,50");
   const bankPath = requestPath + "?method=bank";
   const html = await (await get(bankPath)).text();
   assert.doesNotMatch(html, /paypal.me\/name/);
@@ -159,7 +159,7 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   assert.match(updatedOptions, /value="wero"/);
   assert.doesNotMatch(updatedOptions, /value="bank"/);
   assert.doesNotMatch(await (await get(bankPath)).text(), /DE89 3704/);
-  assert.equal((await get(paypalPath)).headers.get("location"), "https://paypal.me/newname/25.50EUR");
+  assert.equal((await get(paypalPath)).headers.get("location"), "https://paypal.me/newname/25,50");
   await post(ownerCookie, "status", { token, status: "paid" });
   assert.match(await (await get(requestPath)).text(), /Als bezahlt markiert/);
   assert.equal((await get(paypalPath)).status, 200);

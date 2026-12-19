@@ -116,12 +116,7 @@ export function getPaymentMethods(
   if (recipient.paypalUsername)
     actions.push({
       kind: "paypal" as const,
-      href:
-        "https://paypal.me/" +
-        recipient.paypalUsername +
-        "/" +
-        (amountInCents / 100).toFixed(2) +
-        "EUR",
+      href: `https://paypal.me/${recipient.paypalUsername}/${formatDecimal(amountInCents)}`,
     });
   if (recipient.wiseTag)
     actions.push({
