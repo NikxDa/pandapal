@@ -1,2 +1,6 @@
+# Crawlers must be able to read the noindex directives on each page.
 User-agent: *
-Disallow: /
+Disallow: /backgrounds/
+Disallow: /fonts/
+Disallow: /grain.png
+Disallow: /panda.svg
