@@ -48,7 +48,7 @@ const previewImage = `${siteOrigin}/preview/${previewKey}.jpg?hue=${themeHue}`;
     <meta name="twitter:image" content={previewImage} />
     <meta name="twitter:image:alt" content={title} />
     <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="icon" href="/panda.svg" />
+    <link rel="icon" type="image/svg+xml" href="/panda.svg" />
   </head>
   <body class="checkout" style={{ "--theme-hue": String(themeHue), "--button-ink": buttonInk(themeHue) }} transition:animate="none">
     <div

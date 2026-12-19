@@ -44,7 +44,7 @@ export const POST: APIRoute = async ({ request, redirect, clientAddress }) => {
             : {
                 email: readField("email").trim(),
                 password: readField("password"),
-                name: "PandaPay",
+                name: "Benutzer",
               },
         ),
       }),
