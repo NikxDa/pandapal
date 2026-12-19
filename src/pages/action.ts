@@ -1,6 +1,6 @@
 import { readAvatar } from "../lib/avatar";
 import type { APIRoute } from "astro";
-import { auth, siteOrigin } from "../lib/auth";
+import { auth, isValidInviteCode, siteOrigin } from "../lib/auth";
 import {
   saveSettings,
   savePaymentMethods,
@@ -24,6 +24,8 @@ export const POST: APIRoute = async ({ request, redirect, clientAddress }) => {
   const action = readField("action");
   const redirectWithError = (path: string, error: string) =>
     redirect(path + "?error=" + encodeURIComponent(error), 303);
+  if (action === "register" && !isValidInviteCode(readField("inviteCode")))
+    return redirectWithError("/register", "invite");
   const endpoint = authEndpoints.get(action);
   if (endpoint) {
     const isLogout = action === "logout";

@@ -9,6 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 test("SSR accounts, live profiles, isolation, status and logout", async (testContext) => {
   const dataDirectory = mkdtempSync(tmpdir() + "/panda-");
   const origin = "http://127.0.0.1:14328";
+  const inviteCode = randomBytes(24).toString("hex");
   const server = spawn(process.execPath, ["dist/server/entry.mjs"], {
     stdio: "inherit",
     env: {
@@ -17,6 +18,7 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
       HOST: "127.0.0.1",
       DATA_DIR: dataDirectory,
       BETTER_AUTH_URL: origin,
+      INVITE_CODE: inviteCode,
       BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
     },
   });
@@ -58,8 +60,13 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
       body: new URLSearchParams({ action, ...fields }),
     });
   const password = "Example12345!";
+  for (const fields of [{}, { inviteCode: "wrong" }]) {
+    const rejected = await post("", "register", { email: "a@example.org", password, ...fields });
+    assert.equal(rejected.headers.get("location"), "/register?error=invite");
+    assert.equal(rejected.headers.getSetCookie().length, 0);
+  }
   async function authenticate(email: string, action = "register") {
-    const response = await post("", action, { email, password });
+    const response = await post("", action, { email, password, ...(action === "register" ? { inviteCode } : {}) });
     assert.equal(response.headers.get("location"), "/dashboard");
     const cookie = response.headers
       .getSetCookie()

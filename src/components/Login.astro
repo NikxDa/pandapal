@@ -1,12 +1,15 @@
 ---
+import { isRegistrationEnabled } from "../lib/auth";
 import Button from "./Button.astro";
 const { isRegistration = false } = Astro.props;
+const error = Astro.url.searchParams.get("error");
 ---
 
-{Astro.url.searchParams.has("error") && (
+{error && (
   <p class="alert" role="alert">
-    Das hat nicht geklappt. Prüfe deine Zugangsdaten oder versuche es später
-    erneut.
+    {isRegistration && error === "invite"
+      ? "Der Einladungscode ist ungültig."
+      : "Das hat nicht geklappt. Prüfe deine Zugangsdaten oder versuche es später erneut."}
   </p>
 )}
 <form action="/action" method="post" class="form">
@@ -26,10 +29,17 @@ const { isRegistration = false } = Astro.props;
       required
     />
   </label>
+  {isRegistration && (
+    <label class="form__label">
+      Einladungscode
+      <input class="form__control" type="text" name="inviteCode" autocomplete="off"
+        autocapitalize="none" spellcheck="false" required />
+    </label>
+  )}
   <Button name="action" value={isRegistration ? "register" : "login"}>
     {isRegistration ? "Registrieren" : "Anmelden"}
   </Button>
-  <a class="form__switch" href={isRegistration ? "/" : "/register"}>
+  {(isRegistration || isRegistrationEnabled) && <a class="form__switch" href={isRegistration ? "/" : "/register"}>
     {isRegistration ? "Zur Anmeldung" : "Neues Konto erstellen"}
-  </a>
+  </a>}
 </form>

@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { database } from "../db";
@@ -13,10 +13,20 @@ if (secret.length < 32)
   throw Error(
     "Set BETTER_AUTH_SECRET to a random secret of at least 32 characters.",
   );
+const inviteCode = process.env.INVITE_CODE?.trim();
+export const isRegistrationEnabled = Boolean(inviteCode);
+
+export function isValidInviteCode(value: string) {
+  if (!inviteCode) return false;
+  const expected = Buffer.from(inviteCode);
+  const submitted = Buffer.from(value.trim());
+  return expected.length === submitted.length && timingSafeEqual(expected, submitted);
+}
+
 export const auth = betterAuth({
   baseURL: siteOrigin,
   secret,
   database: drizzleAdapter(database, { provider: "sqlite" }),
-  emailAndPassword: { enabled: true, minPasswordLength: 10 },
+  emailAndPassword: { enabled: true, disableSignUp: !isRegistrationEnabled, minPasswordLength: 10 },
   rateLimit: { enabled: true, storage: "database" },
 });
