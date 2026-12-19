@@ -77,7 +77,7 @@ const qrImage = !isPaid && transfer?.kind === "bank" && isQrTab
 const amount = formatEuros(amountInCents);
 ---
 
-<PaymentLayout themeHue={profile.themeHue}>
+<PaymentLayout profile={profile}>
   {isPaid && <PaymentThanks isConfirmed={isConfirmed} isQuickLink={!paymentRequest} />}
   {!isPaid && (
     <header class="summary">

@@ -1,5 +1,7 @@
 ---
-import { auth } from "../lib/auth";
+import type { PaymentProfile } from "../db/schema";
+import { getRecipientName } from "../lib/payment";
+import { auth, siteOrigin } from "../lib/auth";
 import { buttonInk } from "../lib/theme";
 import { ClientRouter } from "astro:transitions";
 import "../payment.css";
@@ -7,11 +9,15 @@ import "../backgrounds.css";
 
 
 interface Props {
-  themeHue?: number;
+  profile: PaymentProfile;
 }
 
 const isSignedIn = Boolean(await auth.api.getSession({ headers: Astro.request.headers }));
-const { themeHue = 246.35 } = Astro.props;
+const { profile } = Astro.props;
+const { themeHue } = profile;
+const title = `Zahlung an ${getRecipientName(profile)} senden`;
+const previewImage = siteOrigin + "/preview/" + profile.handle + ".jpg";
+const previewAlt = `Geld an @${profile.handle} senden`;
 ---
 
 <!doctype html>
@@ -23,7 +29,20 @@ const { themeHue = 246.35 } = Astro.props;
     <meta name="format-detection" content="telephone=no" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <noscript><style is:inline>.checkout__background.wash { opacity: 1; }</style></noscript>
-    <title>Zahlungsanfrage · PandaPay</title>
+    <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:title" content={title} />
+    <meta property="og:url" content={siteOrigin + Astro.url.pathname} />
+    <meta property="og:image" content={previewImage} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={previewAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:image" content={previewImage} />
+    <meta name="twitter:image:alt" content={previewAlt} />
     <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/panda.svg" />
   </head>

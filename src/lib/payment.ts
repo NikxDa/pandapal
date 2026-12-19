@@ -9,6 +9,10 @@ export const formatEuros = (amountInCents: number) =>
     amountInCents / 100,
   );
 
+export function getRecipientName(profile: PaymentProfile) {
+  return profile.displayName || profile.accountHolder || "@" + profile.handle;
+}
+
 export function formatIban(iban: string) {
   return iban.match(/.{1,4}/g)?.join(" ") ?? "";
 }

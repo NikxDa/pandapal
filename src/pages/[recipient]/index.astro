@@ -16,7 +16,7 @@ const amountInCents = parseAmountInCents(amount?.trim() ?? "");
 if (amountInCents) return Astro.redirect("/@" + profile.handle + "/" + formatDecimal(amountInCents), 303);
 ---
 
-<PaymentLayout themeHue={profile.themeHue}>
+<PaymentLayout profile={profile}>
   <form class="quick-payment" method="get">
     <header class="summary">
       <PaymentRecipient profile={profile} />
