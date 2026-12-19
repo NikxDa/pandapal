@@ -32,7 +32,7 @@ const previewImage = `${siteOrigin}/preview/${previewKey}.jpg?hue=${themeHue}`;
     <meta name="robots" content="noindex, nofollow, noimageindex" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <noscript><style is:inline>.checkout__background.wash { opacity: 1; }</style></noscript>
+    <link rel="preload" href="/backgrounds/wash-mask.webp" as="image" type="image/webp" />
     <title>{title}</title>
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="de_DE" />
@@ -52,7 +52,7 @@ const previewImage = `${siteOrigin}/preview/${previewKey}.jpg?hue=${themeHue}`;
   </head>
   <body class="checkout" style={{ "--theme-hue": String(themeHue), "--button-ink": buttonInk(themeHue) }} transition:animate="none">
     <div
-      class="checkout__background wash wash--lavender"
+      class="checkout__background wash"
       transition:persist={"wash-" + themeHue}
       aria-hidden="true"
     ></div>
@@ -66,7 +66,6 @@ const previewImage = `${siteOrigin}/preview/${previewKey}.jpg?hue=${themeHue}`;
         </footer>
       )}
     </div>
-    <script src="../scripts/wash.ts"></script>
     <script src="../scripts/copy.ts"></script>
   </body>
 </html>

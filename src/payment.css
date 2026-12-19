@@ -10,15 +10,6 @@
   inset-block-end: calc(-1 * (var(--toolbar-space) + env(safe-area-inset-bottom, 0px)));
   min-block-size: 100lvh;
   pointer-events: none;
-  opacity: 0;
-
-  &:is([data-rendered], [data-fallback-ready]) {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition: opacity 300ms ease-out;
-  }
 }
 
 html.checkout-root {

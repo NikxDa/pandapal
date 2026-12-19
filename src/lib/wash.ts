@@ -1,4 +1,4 @@
-// Shared by the browser shader and the offline WebP generator.
+// Seeded noise and transforms for the offline WebP generator.
 export const washTransforms = {
   lavender: { offset: 5.4, angle: 0.62 },
   lagoon: { offset: 37.2, angle: -0.37 },
