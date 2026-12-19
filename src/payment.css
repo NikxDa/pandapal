@@ -473,25 +473,22 @@ html.checkout-root {
 
 .transfer__copy-label {
   display: none;
+  overflow: hidden;
+  white-space: nowrap;
+  justify-items: end;
 }
 
-.transfer__copy[data-feedback] {
-  opacity: 1;
+.transfer__copy-prompt,
+.transfer__copy-success {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
 
-  & .transfer__copy-label {
-    display: block;
-    position: absolute;
-    inset-block-start: var(--space-2);
-    inset-inline-end: var(--space-3);
-    background: var(--color-hover);
-    padding-inline: var(--space-1);
-    border-radius: var(--radius-control);
-    font-size: 0.75rem;
-  }
-
-  & svg {
-    visibility: hidden;
-  }
+.transfer__copy-success {
+  opacity: 0;
+  transform: translateY(100%);
 }
 
 .transfer__check-icon {
@@ -499,69 +496,82 @@ html.checkout-root {
   transform: scale(0.5);
 }
 
-@media (hover: none), (any-pointer: coarse) {
-  .transfer__copy {
+.transfer__copy[data-feedback="success"] {
+  & .transfer__copy-prompt {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+
+  & .transfer__copy-success {
     opacity: 1;
-    color: var(--color-muted);
+    transform: translateY(0);
   }
 
-  .transfer__copy[data-feedback="success"] {
-    & svg { visibility: visible; }
-
-    & .transfer__copy-icon {
-      opacity: 0;
-      transform: scale(0.5);
-    }
-
-    & .transfer__check-icon {
-      opacity: 1;
-      transform: scale(1);
-      color: var(--color-primary);
-    }
-
-    & .transfer__copy-label {
-      inline-size: 1px;
-      block-size: 1px;
-      padding: 0;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
+  & .transfer__copy-icon {
+    opacity: 0;
+    transform: scale(0.5);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .transfer__copy-icon,
-    .transfer__check-icon {
-      transform-origin: center;
-      transition: opacity 140ms ease, transform 220ms cubic-bezier(.2, 1.5, .4, 1);
-    }
+  & .transfer__check-icon {
+    opacity: 1;
+    transform: scale(1);
+    color: var(--color-primary);
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
-  .transfer__copy {
-    opacity: 0;
+.transfer__copy-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.transfer__copy[data-feedback="error"] {
+  & .transfer__copy-status {
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-3);
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
+    background: var(--color-hover);
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-control);
+    font-size: 0.75rem;
   }
 
+  & > svg, & .transfer__copy-label { visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .transfer__copy-prompt,
+  .transfer__copy-success {
+    transition: transform 220ms cubic-bezier(.2, .75, .25, 1), opacity 160ms ease;
+  }
+
+  .transfer__copy-icon,
+  .transfer__check-icon {
+    transform-origin: center;
+    transition: opacity 140ms ease, transform 220ms cubic-bezier(.2, 1.5, .4, 1);
+  }
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .transfer__copy { color: var(--color-muted); }
+}
+
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .transfer__copy { opacity: 0; }
+
   .transfer__field:hover .transfer__copy,
-  .transfer__copy:focus-visible {
+  .transfer__copy:focus-visible,
+  .transfer__copy[data-feedback] {
     opacity: 1;
   }
 
   @container (width >=21rem) {
-    .transfer__copy svg {
-      display: none;
-    }
-
-    .transfer__copy-label {
-      display: inline;
-    }
-
-    .transfer__copy[data-feedback] .transfer__copy-label {
-      position: static;
-      background: transparent;
-      padding: 0;
-      font-size: inherit;
-    }
+    .transfer__copy > svg { display: none; }
+    .transfer__copy-label { display: grid; }
   }
 }
 

@@ -148,7 +148,17 @@ const amount = formatEuros(amountInCents);
                     </g>
                     <path class="transfer__check-icon" d="m4 12 5 5L20 6" stroke-width="2.3" stroke-linejoin="round" />
                   </svg>
-                  <span class="transfer__copy-label" aria-live="polite">Kopieren</span>
+                  <span class="transfer__copy-label" aria-hidden="true">
+                    <span class="transfer__copy-prompt">Kopieren</span>
+                    <span class="transfer__copy-success">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m4 12 5 5L20 6" />
+                      </svg>
+                      Kopiert
+                    </span>
+                  </span>
+                  <span class="transfer__copy-status" aria-live="polite"></span>
                 </button>
               </dd>
             </div>
