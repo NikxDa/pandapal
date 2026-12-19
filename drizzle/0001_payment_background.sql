@@ -1,0 +1,1 @@
+ALTER TABLE `payment_profiles` ADD `background` text DEFAULT 'lavender' NOT NULL;

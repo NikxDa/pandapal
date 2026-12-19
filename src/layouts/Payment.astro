@@ -1,0 +1,48 @@
+---
+import { auth } from "../lib/auth";
+import { buttonInk } from "../lib/theme";
+import { ClientRouter } from "astro:transitions";
+import "../payment.css";
+import "../backgrounds.css";
+
+
+interface Props {
+  themeHue?: number;
+}
+
+const isSignedIn = Boolean(await auth.api.getSession({ headers: Astro.request.headers }));
+const { themeHue = 246.35 } = Astro.props;
+---
+
+<!doctype html>
+<html lang="de" class="checkout-root">
+  <head>
+    <ClientRouter fallback="swap" />
+    <meta charset="UTF-8" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <noscript><style is:inline>.checkout__background.wash { opacity: 1; }</style></noscript>
+    <title>Zahlungsanfrage · PandaPay</title>
+    <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/panda.svg" />
+  </head>
+  <body class="checkout" style={{ "--theme-hue": String(themeHue), "--button-ink": buttonInk(themeHue) }} transition:animate="none">
+    <div
+      class="checkout__background wash wash--lavender"
+      transition:persist={"wash-" + themeHue}
+      aria-hidden="true"
+    ></div>
+    <div class="checkout__content">
+      <main class="checkout__card">
+        <slot />
+      </main>
+      {isSignedIn && (
+        <footer class="checkout__footer">
+          <a href="/dashboard" data-astro-reload>Zur Übersicht</a>
+        </footer>
+      )}
+    </div>
+    <script src="../scripts/wash.ts"></script>
+    <script src="../scripts/copy.ts"></script>
+  </body>
+</html>

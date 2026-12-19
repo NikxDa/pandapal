@@ -1,0 +1,140 @@
+---
+interface Props {
+  value: string;
+  isInvalid: boolean;
+  form?: string;
+}
+const { value, isInvalid, form } = Astro.props;
+---
+<label class="summary__amount amount-input" style={{ "--digits": Math.max(4, value.length) }}>
+  <input class="amount-input__field" name="amount" form={form} value={value}
+    inputmode="decimal" enterkeyhint="done" placeholder="0,00" autocomplete="off"
+    aria-label="Betrag in Euro" aria-invalid={isInvalid ? "true" : "false"}
+    aria-describedby="amount-error" aria-required="true" />
+  <span class="amount-input__display" aria-hidden="true">{value || "0,00"}{!isInvalid && "€"}</span>
+</label>
+<p id="amount-error" class="amount-input__error" role="alert" hidden={!isInvalid}>
+  Bitte gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.
+</p>
+
+<script>
+  import { formatDecimal, parseAmountInCents } from "../lib/amount";
+
+  function setupAmountInput() {
+    const input = document.querySelector<HTMLInputElement>(".amount-input__field");
+    const display = document.querySelector<HTMLElement>(".amount-input__display");
+    const error = document.getElementById("amount-error");
+    if (!display || !input || !error || !input.form) return;
+    const form = input.form;
+    const isTransfer = form.id === "transfer-amount";
+    const initialCents = parseAmountInCents(input.defaultValue);
+    let lastValidCents = initialCents;
+    const resize = () => input.parentElement?.style.setProperty("--digits", String(Math.max(4, input.value.length)));
+    const validate = () => {
+      const cents = parseAmountInCents(input.value.trim()) || lastValidCents;
+      lastValidCents = cents;
+      input.setAttribute("aria-invalid", String(!cents));
+      error.hidden = !!cents;
+      input.value = cents ? formatDecimal(cents) : "";
+      display.textContent = (input.value || input.placeholder) + "€";
+      resize();
+      return cents;
+    };
+
+    let isFirstTap = false;
+    input.onpointerdown = () => {
+      isFirstTap = document.activeElement !== input;
+    };
+    input.onfocus = () => {
+      display.textContent = input.value || input.placeholder;
+      input.select();
+    };
+    input.onclick = () => {
+      if (isFirstTap) input.select();
+      isFirstTap = false;
+    };
+    input.oninput = () => {
+      display.textContent = input.value || input.placeholder;
+      resize();
+      error.hidden = true;
+      input.removeAttribute("aria-invalid");
+    };
+    input.onblur = () => {
+      const cents = validate();
+      if (!cents) return;
+      if (form.id === "payment-methods") {
+        const url = new URL(location.href);
+        url.pathname = url.pathname.replace(/[^/]+\/?$/, input.value);
+        url.search = "";
+        history.replaceState(history.state, "", url);
+      }
+      if (isTransfer && cents !== initialCents) {
+        form.requestSubmit();
+      }
+    };
+    input.onkeydown = (event) => {
+      if (event.key === "Enter" && form.id) {
+        event.preventDefault();
+        input.blur();
+      }
+    };
+    form.onsubmit = (event) => {
+      if (!validate()) {
+        event.preventDefault();
+        input.focus();
+      }
+    };
+  }
+  document.addEventListener("astro:page-load", setupAmountInput);
+</script>
+
+<style>
+  .amount-input {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    font-size: max(1rem, min(14cqi, 3.5rem, calc(125cqi / (var(--digits) + 2))));
+  }
+  .amount-input__display,
+  .amount-input__field {
+    grid-area: 1 / 1;
+  }
+  .amount-input__display {
+    border-bottom: 1px solid transparent;
+    pointer-events: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .amount-input__field {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    letter-spacing: inherit;
+    text-align: center;
+    caret-color: var(--color-primary);
+    opacity: 0;
+  }
+  .amount-input__field:not(:focus) + .amount-input__display {
+    justify-self: center;
+    max-width: 100%;
+    border-bottom: 1px dotted color-mix(in srgb, var(--border-ink) 32%, transparent);
+  }
+  .amount-input__field:placeholder-shown + .amount-input__display {
+    color: var(--color-muted);
+  }
+  .amount-input__field:focus {
+    opacity: 1;
+    outline: none;
+  }
+  .amount-input__field:focus + .amount-input__display {
+    justify-self: center;
+    max-width: 100%;
+    color: transparent;
+    box-shadow: 0 1px var(--color-focus);
+  }
+  .amount-input__error { margin: var(--space-2) 0 0; font-size: 0.8125rem; color: var(--color-alert); }
+
+</style>

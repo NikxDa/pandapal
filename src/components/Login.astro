@@ -1,0 +1,35 @@
+---
+import Button from "./Button.astro";
+const { isRegistration = false } = Astro.props;
+---
+
+{Astro.url.searchParams.has("error") && (
+  <p class="alert" role="alert">
+    Das hat nicht geklappt. Prüfe deine Zugangsdaten oder versuche es später
+    erneut.
+  </p>
+)}
+<form action="/action" method="post" class="form">
+  <label class="form__label">
+    E-Mail
+    <input class="form__control" type="email" name="email" autocomplete="email" required />
+  </label>
+  <label class="form__label">
+    Passwort
+    <input class="form__control"
+      type="password"
+      name="password"
+      placeholder="Mindestens 10 Zeichen"
+      autocomplete={isRegistration ? "new-password" : "current-password"}
+      minlength="10"
+      maxlength="128"
+      required
+    />
+  </label>
+  <Button name="action" value={isRegistration ? "register" : "login"}>
+    {isRegistration ? "Registrieren" : "Anmelden"}
+  </Button>
+  <a class="form__switch" href={isRegistration ? "/" : "/register"}>
+    {isRegistration ? "Zur Anmeldung" : "Neues Konto erstellen"}
+  </a>
+</form>

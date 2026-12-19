@@ -1,0 +1,49 @@
+---
+import Base from "./Base.astro";
+import Icon from "../components/Icon.astro";
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+const navigation = [
+  { href: "/dashboard", label: "Anfragen" },
+  { href: "/payment-methods", label: "Zahlungsarten" },
+  { href: "/settings", label: "Einstellungen" },
+];
+const error = Astro.url.searchParams.get("error");
+---
+<Base title={title}>
+  <div class="admin">
+    <header class="topbar">
+      <div class="topbar__row">
+        <a class="topbar__logo" href="/dashboard" aria-label="PandaPay">
+          <img src="/panda.svg" width="28" alt="" />
+        </a>
+        <form class="topbar__logout" action="/action" method="post">
+          <button class="topbar__logout-button" name="action" value="logout" title="Abmelden" aria-label="Abmelden">
+            Logout <Icon name="logout" size={16} />
+          </button>
+        </form>
+      </div>
+      <nav class="topbar__tabs" aria-label="Hauptnavigation">
+        {navigation.map(({ href, label }) => (
+          <a class="topbar__tab" href={href}
+            aria-current={Astro.url.pathname === href ? "page" : undefined}>
+            {label}
+          </a>
+        ))}
+      </nav>
+    </header>
+    <main class="admin__main">
+      <header class="admin__header">
+        <h1>{title}</h1>
+        <slot name="actions" />
+      </header>
+      {error && <p class="alert" role="alert">{error.slice(0, 120)}</p>}
+      {Astro.url.searchParams.has("saved") && <p class="notice" role="status"><Icon name="paid" size={18} /> Änderungen gespeichert.</p>}
+      <slot />
+    </main>
+  </div>
+  <script src="../scripts/copy.ts"></script>
+</Base>

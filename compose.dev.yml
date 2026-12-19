@@ -1,0 +1,15 @@
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./drizzle:/app/drizzle
+      - ./astro.config.mjs:/app/astro.config.mjs
+      - ./tsconfig.json:/app/tsconfig.json
+      - dev-data:/data
+
+volumes:
+  dev-data:

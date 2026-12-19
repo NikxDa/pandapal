@@ -1,0 +1,62 @@
+---
+import "../payment.css";
+import "../backgrounds.css";
+import Avatar from "../assets/avatar.svg";
+import PaymentOptions from "./PaymentOptions.astro";
+---
+<section class="panel demo__panel" inert aria-hidden="true">
+  <div class="wash wash--lavender demo__wash"></div>
+  <div class="checkout__card demo__card">
+    <div class="summary">
+      <p class="summary__title">
+        Geld an
+        <span class="summary__recipient">
+          <Avatar class="summary__avatar" width="22" height="22" />
+          Niklas
+        </span>
+        senden
+      </p>
+      <p class="summary__amount">25,50 €</p>
+    </div>
+    <PaymentOptions methods={[{ kind: "bank" }, { kind: "paypal" }, { kind: "wise" }, { kind: "revolut" }, { kind: "wero" }]} />
+  </div>
+</section>
+<script>
+  const panel = document.querySelector<HTMLElement>(".demo__panel");
+  const options = panel?.querySelectorAll<HTMLInputElement>(".methods__radio");
+  if (panel && options?.length) {
+    const isReducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let index = 0;
+    window.setInterval(() => {
+      if (document.hidden || isReducedMotion.matches || !panel.offsetWidth) return;
+      index = (index + 1) % options.length;
+      options[index].checked = true;
+    }, 3000);
+  }
+</script>
+<style>
+  .demo__panel {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    padding: var(--space-6);
+    border: 0;
+  }
+  .demo__wash { position: absolute; inset: 0; }
+  .demo__card {
+    --card-padding: var(--space-5);
+    --color-pattern: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .demo__card :global(.methods__option) { transition: background-color 350ms; }
+    .demo__card :global(.methods__radio) { transition: border 250ms; }
+    .demo__card :global(.methods__action) { animation: reveal 320ms ease-out; }
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(3px); }
+    }
+  }
+  @media (width < 56rem) {
+    .demo__panel { display: none; }
+  }
+</style>

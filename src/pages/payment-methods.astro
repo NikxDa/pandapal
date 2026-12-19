@@ -1,0 +1,91 @@
+---
+import Admin from "../layouts/Admin.astro";
+import Button from "../components/Button.astro";
+import { auth } from "../lib/auth";
+import { getOwnerProfile } from "../db/payments";
+import { formatIban } from "../lib/payment";
+
+const session = await auth.api.getSession({ headers: Astro.request.headers });
+if (!session) return Astro.redirect("/");
+const profile = getOwnerProfile(session.user.id);
+---
+<Admin title="Zahlungsarten">
+  {!profile ? (
+    <section class="empty">
+      <h2>Benutzername fehlt</h2>
+      <a href="/settings">Profil einrichten</a>
+    </section>
+  ) : (
+    <form action="/action" method="post" class="editor">
+      <section class="editor__section">
+        <div class="editor__heading">
+          <h2>Banküberweisung</h2>
+          {profile.iban && <span class="badge badge--paid">Aktiv</span>}
+        </div>
+        <label class="form__label">
+          Kontoinhaber
+          <input class="form__control" name="accountHolder" maxlength="70"
+            value={profile.accountHolder} placeholder="Name wie bei der Bank" />
+        </label>
+        <div class="editor__pair">
+          <label class="form__label">
+            Deutsche IBAN
+            <input class="form__control" name="iban" placeholder="DE…" value={formatIban(profile.iban)} />
+          </label>
+          <label class="form__label">
+            BIC <span class="form__optional">optional</span>
+            <input class="form__control" name="bic" maxlength="11" value={profile.bic} />
+          </label>
+        </div>
+      </section>
+      <section class="editor__section">
+        <div class="editor__heading">
+          <h2>PayPal.Me</h2>
+          {profile.paypalUsername && <span class="badge badge--paid">Aktiv</span>}
+        </div>
+        <label class="form__label">
+          PayPal.Me-Name
+          <span class="input-group">
+            <span class="input-group__prefix">paypal.me/</span>
+            <input class="form__control" name="paypalUsername" maxlength="20"
+              value={profile.paypalUsername} placeholder="deinname" />
+          </span>
+        </label>
+      </section>
+      {([
+        ["Wise", "Wisetag", "wiseTag", 50],
+        ["Revolut", "Revtag", "revTag", 30],
+      ] as const).map(([provider, label, field, length]) => (
+        <section class="editor__section">
+          <div class="editor__heading">
+            <h2>{provider}</h2>
+            {profile[field] && <span class="badge badge--paid">Aktiv</span>}
+          </div>
+          <label class="form__label">
+            {label}
+            <span class="input-group">
+              <span class="input-group__prefix">@</span>
+              <input class="form__control" name={field} maxlength={length}
+                value={profile[field]} placeholder="deinname" />
+            </span>
+          </label>
+        </section>
+      ))}
+      <section class="editor__section">
+        <div class="editor__heading">
+          <h2>Wero</h2>
+          {profile.weroContact && <span class="badge badge--paid">Aktiv</span>}
+        </div>
+        <label class="form__label">
+          Mobilnummer oder E-Mail
+          <input class="form__control" name="weroContact" maxlength="254"
+            value={profile.weroContact} placeholder="+49 … oder name@example.org" />
+          <small>Dein Wero-Kontakt ist für alle mit dem Zahlungslink sichtbar.</small>
+        </label>
+      </section>
+      <div class="editor__actions">
+        <Button name="action" value="payment-methods">Zahlungsarten speichern</Button>
+      </div>
+    </form>
+  )}
+</Admin>

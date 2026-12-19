@@ -1,0 +1,168 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { tmpdir } from "node:os";
+import { randomBytes } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
+
+test("SSR accounts, live profiles, isolation, status and logout", async (testContext) => {
+  const dataDirectory = mkdtempSync(tmpdir() + "/panda-");
+  const origin = "http://127.0.0.1:14328";
+  const server = spawn(process.execPath, ["dist/server/entry.mjs"], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      PORT: "14328",
+      HOST: "127.0.0.1",
+      DATA_DIR: dataDirectory,
+      BETTER_AUTH_URL: origin,
+      BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+    },
+  });
+  testContext.after(() => {
+    server.kill();
+    rmSync(dataDirectory, { recursive: true, force: true });
+  });
+  const get = (requestPath: string, cookie = "") =>
+    fetch(origin + requestPath, { headers: { cookie }, redirect: "manual" });
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try {
+      await get("/");
+      break;
+    } catch {
+      await delay(100);
+    }
+  }
+  assert.equal((await get("/")).status, 200);
+  const signupPage = await get("/register");
+  assert.equal(signupPage.headers.get("referrer-policy"), "same-origin");
+  for (const invalidOrigin of ["null", "https://unrelated.example"]) {
+    const rejectedSignup = await fetch(origin + "/action", {
+      method: "POST",
+      headers: { origin: invalidOrigin, "sec-fetch-site": "same-origin" },
+      body: new URLSearchParams({ action: "register" }),
+      redirect: "manual",
+    });
+    assert.equal(rejectedSignup.status, 403);
+  }
+  const post = (
+    cookie: string,
+    action: string,
+    fields: Record<string, string> = {},
+  ) =>
+    fetch(origin + "/action", {
+      method: "POST",
+      headers: { cookie, origin, "sec-fetch-site": "same-origin" },
+      redirect: "manual",
+      body: new URLSearchParams({ action, ...fields }),
+    });
+  const password = "Example12345!";
+  async function authenticate(email: string, action = "register") {
+    const response = await post("", action, { email, password });
+    assert.equal(response.headers.get("location"), "/dashboard");
+    const cookie = response.headers
+      .getSetCookie()
+      .map((cookieHeader) => cookieHeader.split(";")[0])
+      .join("; ");
+    assert.ok(cookie);
+    return cookie;
+  }
+  const ownerCookie = await authenticate("a@example.org"),
+    otherUserCookie = await authenticate("b@example.org");
+  for (const route of ["/dashboard", "/settings", "/payment-methods"]) {
+    assert.equal((await get(route)).headers.get("location"), "/");
+    assert.equal((await get(route, ownerCookie)).status, 200);
+  }
+  const settings = { handle: "nik", themeHue: "180" };
+  assert.equal((await post(ownerCookie, "settings", settings)).headers.get("location"), "/payment-methods");
+  assert.match((await post(otherUserCookie, "settings", settings)).headers.get("location")!, /error/);
+  const quickLink = "/@nik/25,50";
+  assert.equal((await get(quickLink)).status, 404);
+  assert.equal((await post(ownerCookie, "create", { amount: "20" })).headers.get("location"), "/payment-methods");
+  const setup = {
+    paypalUsername: "name",
+    iban: "DE89370400440532013000",
+    accountHolder: "Jörg Müller",
+  };
+  assert.equal(
+    (await post(ownerCookie, "payment-methods", setup)).headers.get("location"),
+    "/dashboard",
+  );
+  assert.match(await (await get("/payment-methods", ownerCookie)).text(), /DE89 3704/);
+  assert.doesNotMatch(await (await get("/settings", ownerCookie)).text(), /DE89 3704/);
+  assert.match(
+    (await get(quickLink + "?method=paypal")).headers.get("location")!,
+    /paypal.me\/name\/25.50EUR/,
+  );
+  const redirectLocation = (
+    await post(ownerCookie, "create", {
+      amount: "25.50",
+      note: "<script>pizza",
+    })
+  ).headers.get("location")!;
+  const token = redirectLocation.split("#r-")[1];
+  assert.ok(token);
+  assert.match(
+    await (await get("/dashboard", ownerCookie)).text(),
+    new RegExp(token),
+  );
+  assert.doesNotMatch(await (await get("/dashboard", otherUserCookie)).text(), new RegExp(token));
+  assert.equal(
+    (await post(ownerCookie, "settings", { handle: "nik", themeHue: "32" })).headers.get("location"),
+    "/settings?saved=1",
+  );
+  assert.match(await (await get(quickLink + "?method=bank")).text(), /DE89 3704/);
+  const requestPath = "/r/" + token;
+  assert.match(await (await get(quickLink)).text(), /--theme-hue:\s*32/);
+  assert.doesNotMatch(await (await get(quickLink)).text(), /Als bezahlt markieren/);
+  await post(otherUserCookie, "status", { token, status: "paid" });
+  const options = await (await get(requestPath)).text();
+  assert.match(options, /--theme-hue:\s*32/);
+  assert.match(options, /value="bank"/);
+  assert.match(options, /value="paypal"/);
+  assert.doesNotMatch(options, /DE8937|GiroCode|paypal.me\/name|site-header/);
+  assert.match(options, /Wie möchtest du bezahlen/);
+  assert.match(options, /Als bezahlt markieren/);
+  assert.match(options, /&lt;script/);
+  assert.equal(options.match(/type="radio"/g)?.length, 2);
+  const paypalPath = requestPath + "?method=paypal";
+  const paypalRedirect = await get(paypalPath);
+  assert.equal(paypalRedirect.status, 303);
+  assert.equal(paypalRedirect.headers.get("location"), "https://paypal.me/name/25.50EUR");
+  const bankPath = requestPath + "?method=bank";
+  const html = await (await get(bankPath)).text();
+  assert.doesNotMatch(html, /paypal.me\/name/);
+  assert.match(html, /DE89 3704 0044 0532 0130 00/);
+  assert.match(html, /data-copy="DE89370400440532013000"/);
+  assert.doesNotMatch(html, /data:image\/png/);
+  const qrPath = bankPath + "&tab=qr";
+  const qrPage = await (await get(qrPath)).text();
+  assert.match(qrPage, /data:image\/png/);
+  assert.doesNotMatch(qrPage, /transfer__fields/);
+  assert.match(html, /&lt;script/);
+  const newMethods = { paypalUsername: "newname", revTag: "nik", weroContact: "nik@example.org" };
+  assert.equal(
+    (await post(ownerCookie, "payment-methods", newMethods)).headers.get("location"),
+    "/payment-methods?saved=1",
+  );
+  assert.match((await get(quickLink + "?method=paypal")).headers.get("location")!, /newname/);
+  const updatedOptions = await (await get(requestPath)).text();
+  assert.match(updatedOptions, /value="revolut"/);
+  assert.match(updatedOptions, /value="wero"/);
+  assert.doesNotMatch(updatedOptions, /value="bank"/);
+  assert.doesNotMatch(await (await get(bankPath)).text(), /DE89 3704/);
+  assert.equal((await get(paypalPath)).headers.get("location"), "https://paypal.me/newname/25.50EUR");
+  await post(ownerCookie, "status", { token, status: "paid" });
+  assert.match(await (await get(requestPath)).text(), /Als bezahlt markiert/);
+  assert.equal((await get(paypalPath)).status, 200);
+  assert.doesNotMatch(await (await get(requestPath)).text(), /Als bezahlt markieren/);
+  assert.doesNotMatch(await (await get(qrPath)).text(), /GiroCode/);
+  await post(ownerCookie, "status", { token, status: "open" });
+  assert.match(await (await get(qrPath)).text(), /GiroCode/);
+  await post(ownerCookie, "status", { token, status: "revoked" });
+  assert.equal((await get(requestPath)).status, 404);
+  await post(ownerCookie, "logout");
+  assert.equal((await get("/dashboard", ownerCookie)).status, 302);
+  await authenticate("a@example.org", "login");
+});

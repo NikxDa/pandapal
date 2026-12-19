@@ -1,0 +1,83 @@
+---
+import Button from "./Button.astro";
+import type { getPaymentMethods } from "../lib/payment";
+
+interface Props {
+  methods: Pick<ReturnType<typeof getPaymentMethods>[number], "kind">[];
+}
+
+const { methods } = Astro.props;
+const singleMethod = methods.length === 1 ? methods[0] : undefined;
+const labels = {
+  wise: { title: "Wise", description: "Betrag bei Wise eingeben.", action: "Weiter zu Wise" },
+  revolut: { title: "Revolut", description: "Du wirst zu Revolut weitergeleitet.", action: "Weiter zu Revolut" },
+  wero: { title: "Wero", description: "Mit deiner Wero- oder Banking-App bezahlen.", action: "Wero-Kontakt anzeigen" },
+  paypal: {
+    title: "PayPal.Me",
+    description: "Du wirst zu PayPal weitergeleitet.",
+    action: "Weiter zu PayPal",
+  },
+  bank: {
+    title: "Banküberweisung",
+    description: "Mit IBAN oder QR-Code bezahlen.",
+    action: "Überweisungsdaten anzeigen",
+  },
+};
+---
+
+<form id="payment-methods" class="methods" method="get">
+  {singleMethod ? (
+    <input type="hidden" name="method" value={singleMethod.kind} />
+  ) : (
+    <fieldset class="methods__group">
+      <legend class="payment-divider">Wie möchtest du bezahlen?</legend>
+      {methods.map(({ kind }, index) => (
+        <label class="methods__option">
+          <span class="methods__icon" aria-hidden="true">
+            {kind === "paypal" ? (
+              <svg width="22" height="24" viewBox="0 0 24 26" fill="none">
+                <path fill="#003087" d="M5 1h9c5 0 7 3 6 7-1 6-5 9-11 9l-1 5H2L5 1Z"/>
+                <path fill="#009cde" d="M10 7h8c4 0 6 3 5 7-1 5-4 7-9 7h-1l-1 4H7l3-18Z"/>
+                <path fill="#012169" d="M10 7h8l2 .2C19 14 15 17 9 17H8.3L10 7Z"/>
+              </svg>
+            ) : kind === "bank" ? (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/>
+              </svg>
+            ) : (
+              <b class:list={["methods__monogram", "methods__monogram--" + kind]}>{labels[kind].title[0]}</b>
+            )}
+          </span>
+          <span class="methods__copy">
+            <span class="methods__name">{labels[kind].title}</span>
+            <span class="methods__description">{labels[kind].description}</span>
+          </span>
+          <input class="methods__radio" type="radio" name="method" value={kind} checked={index === 0} required />
+        </label>
+      ))}
+    </fieldset>
+  )}
+  <Button>
+    {singleMethod ? labels[singleMethod.kind].action : (
+      <>
+        <span class="methods__fallback">Weiter</span>
+        {methods.map(({kind}) => (
+          <span class:list={["methods__action", "methods__action--" + kind]}>{labels[kind].action}</span>
+        ))}
+      </>
+    )}
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12h16m-7-7 7 7-7 7"/>
+    </svg>
+  </Button>
+</form>
+
+<script>
+  // External payment links redirect off-site. Let the browser handle that submission directly.
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (form instanceof HTMLFormElement && form.matches(".methods")) {
+      form.toggleAttribute("data-astro-reload", ["paypal", "wise", "revolut"].includes(String(new FormData(form).get("method"))));
+    }
+  }, { capture: true });
+</script>

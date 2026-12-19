@@ -1,0 +1,35 @@
+---
+import AmountInput from "../../components/AmountInput.astro";
+import PaymentRecipient from "../../components/PaymentRecipient.astro";
+import Button from "../../components/Button.astro";
+import PaymentLayout from "../../layouts/Payment.astro";
+import { getPublicProfile } from "../../db/payments";
+import { formatDecimal, isPaymentEnabled, parseAmountInCents } from "../../lib/payment";
+
+const { recipient = "" } = Astro.params;
+const profile = recipient.startsWith("@") ? getPublicProfile(recipient.slice(1)) : undefined;
+if (!profile || !isPaymentEnabled(profile))
+  return new Response("Dieser Link ist nicht verfügbar.", { status: 404 });
+
+const amount = Astro.url.searchParams.get("amount");
+const amountInCents = parseAmountInCents(amount?.trim() ?? "");
+if (amountInCents) return Astro.redirect("/@" + profile.handle + "/" + formatDecimal(amountInCents), 303);
+---
+
+<PaymentLayout themeHue={profile.themeHue}>
+  <form class="quick-payment" method="get">
+    <header class="summary">
+      <PaymentRecipient profile={profile} />
+      <AmountInput value={amount ?? ""} isInvalid={amount !== null} />
+    </header>
+    <Button type="submit">Weiter</Button>
+  </form>
+</PaymentLayout>
+
+<style>
+  .quick-payment {
+    display: grid;
+    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1fr);
+  }
+</style>

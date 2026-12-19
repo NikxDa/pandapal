@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+import { auth } from "../lib/auth";
+import PaymentDemo from "../components/PaymentDemo.astro";
+import Login from "../components/Login.astro";
+if (await auth.api.getSession({ headers: Astro.request.headers }))
+  return Astro.redirect("/dashboard");
+---
+
+<Base title="Konto erstellen">
+  <main class="auth">
+    <section class="auth__panel">
+      <div class="brand"><img src="/panda.svg" width="36" alt="" />PandaPay</div>
+      <h1>Konto erstellen</h1>
+      <Login isRegistration />
+    </section>
+
+    <PaymentDemo />
+  </main>
+</Base>

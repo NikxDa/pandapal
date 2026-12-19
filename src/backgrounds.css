@@ -1,0 +1,49 @@
+.wash {
+  --wash-tint: var(--color-primary);
+  --wash-veil: linear-gradient(rgb(255 255 255 / 50%), rgb(255 255 255 / 50%));
+  background:
+    var(--wash-veil),
+    url("/grain.png") repeat,
+    var(--wash-image) center / cover no-repeat var(--wash-paper);
+}
+
+.wash--lavender {
+  --wash-image: url("/backgrounds/wash-mask.webp");
+  --wash-paper: color-mix(in srgb, var(--wash-tint) 65%, white);
+}
+
+.wash--lagoon {
+  --wash-tint: oklch(from var(--color-primary) 60% 0.13 calc(h - 85));
+  --wash-image: url("/backgrounds/lagoon.webp");
+  --wash-paper: #daeff2;
+}
+
+.wash--apricot {
+  --wash-tint: oklch(from var(--color-primary) 68% 0.17 calc(h + 125));
+  --wash-image: url("/backgrounds/apricot.webp");
+  --wash-paper: #ffeadc;
+}
+
+.wash[data-rendered] {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--wash-tint) 65%, white);
+
+  & > canvas, &::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  & > canvas {
+    object-fit: cover;
+    filter: blur(1.5px);
+    transform: scale(1.01);
+  }
+
+  &::after {
+    content: "";
+    background: var(--wash-veil), url("/grain.png");
+  }
+}

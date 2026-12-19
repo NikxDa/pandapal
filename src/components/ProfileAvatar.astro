@@ -1,0 +1,32 @@
+---
+import type { PaymentProfile } from "../db/schema";
+
+interface Props {
+  profile?: Pick<PaymentProfile, "avatar" | "displayName" | "accountHolder" | "handle">;
+  size?: number;
+}
+const { profile, size = 22 } = Astro.props;
+const name = profile?.displayName || profile?.accountHolder || profile?.handle || "?";
+---
+<span class="profile-avatar" style={{ "--avatar-size": size + "px" }} aria-hidden="true">
+  {profile?.avatar
+    ? <img src={profile.avatar} alt="" width={size} height={size} />
+    : Array.from(name)[0].toUpperCase()}
+</span>
+
+<style>
+  .profile-avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    overflow: hidden;
+    border-radius: 50%;
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-primary) 12%, white);
+    font-size: calc(var(--avatar-size) * 0.48);
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+</style>
