@@ -36,6 +36,6 @@ docker run --rm -p 127.0.0.1:4321:4321 -v pandapal-data:/data \
 - There is no rate limiting for invite codes, so use a high entropy value
 - Payment details are public if the user handle is known or can be guessed
 
-## Images
+## Payment Demo
 
-<img src="images/login.png" alt="Login" width="32%"> <img src="images/settings.png" alt="Settings" width="32%"> <img src="images/transfer.png" alt="Bank transfer" width="32%">
+<video src="https://github.com/user-attachments/assets/b16d2f47-2bfa-4024-aad5-b3dbc6cefba4" width="720" height="405">
