@@ -13,8 +13,8 @@ The following environment variables are available:
 | Variable | Value | Required |
 | --- | --- | --- |
 | `BETTER_AUTH_URL` | The URL that the app is running on | Yes |
-| `BETTER_AUTH_SECRET` | High entropy secret. Generate locally with `openssl rand -hex 16` |
-| `INVITE_CODE` | An invite code of your chosing. There is no rate limiting, so choose a high-entropy value. | No |
+| `BETTER_AUTH_SECRET` | High entropy secret. Generate locally with `openssl rand -hex 16` | Yes |
+| `INVITE_CODE` | An invite code of your chosing. If not provided, signups are closed. | No |
 
 Set the environment variables, then run with Compose:
 
@@ -29,6 +29,9 @@ docker build -t pandapal .
 docker run --rm -p 127.0.0.1:4321:4321 -v pandapal-data:/data \
   -e INVITE_CODE -e BETTER_AUTH_SECRET -e BETTER_AUTH_URL pandapal
 ```
+
+> [!NOTE]
+> To create your first account, you'll need to set an invite code. You can remove it afterwards.
 
 ## Limitations
 
