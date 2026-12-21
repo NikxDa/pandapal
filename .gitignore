@@ -4,3 +4,5 @@ dist/
 .env*
 data/
 *.sqlite*
+
+.DS_Store
