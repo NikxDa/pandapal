@@ -8,7 +8,7 @@ PandaPal is a personal payment link app built for the German market. It allows y
 
 PandaPal is meant to be self-hosted at the moment; a public version might follow sometime. The app is available as a Docker image with Docker Compose. It's tested on Dokploy but can probably be used just as easily with any other Compose deployment platform. Use `compose.dokploy.yaml` as the entry point.
 
-Alternatively, you can run it directly via Docker. There are three environment variables that need to be set:
+The following environment variables are available:
 
 | Variable | Value | Required |
 | --- | --- | --- |
@@ -16,7 +16,13 @@ Alternatively, you can run it directly via Docker. There are three environment v
 | `BETTER_AUTH_SECRET` | High entropy secret. Generate locally with `openssl rand -hex 16` |
 | `INVITE_CODE` | An invite code of your chosing. There is no rate limiting, so choose a high-entropy value. | No |
 
-Set the environment variables, then run with:
+Set the environment variables, then run with Compose:
+
+```sh
+docker compose -f compose.dokploy.yml up -d --build
+```
+
+or via Docker itself:
 
 ```sh
 docker build -t pandapal .
