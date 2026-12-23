@@ -4,12 +4,13 @@ import Admin from "../layouts/Admin.astro";
 import Button from "../components/Button.astro";
 import Icon from "../components/Icon.astro";
 import { auth, siteOrigin } from "../lib/auth";
-import { getOwnerProfile } from "../db/payments";
+import { getOwnerProfile, maxHandleChanges, remainingHandleChanges } from "../db/payments";
 import { isPaymentEnabled } from "../lib/payment";
 
 const session = await auth.api.getSession({ headers: Astro.request.headers });
 if (!session) return Astro.redirect("/");
 const profile = getOwnerProfile(session.user.id);
+const remaining = remainingHandleChanges(session.user.id);
 const isSetupComplete = profile && isPaymentEnabled(profile);
 ---
 
@@ -60,13 +61,19 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
             class="form__control"
             name="handle"
             value={profile?.handle}
-            readonly={!!profile}
+            readonly={remaining === 0}
             required
             pattern="[A-Za-z0-9_]{3,30}"
             placeholder="nik"
           />
         </span>
-        {!profile && <small>Öffentlich und nach dem Speichern nicht mehr änderbar.</small>}
+        <small>
+          {remaining === 0
+            ? `Du hast alle ${maxHandleChanges} Änderungen genutzt.`
+            : profile
+              ? `Verbleibende Änderungen: ${remaining} von ${maxHandleChanges}.`
+              : `Öffentlich. Du kannst deinen Benutzernamen später bis zu ${maxHandleChanges} Mal ändern.`}
+        </small>
       </label>
     </section>
     <section class="editor__section">
@@ -88,15 +95,59 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
       </label>
     </section>
     <div class="editor__actions">
-      <Button name="action" value="settings">
+      <input type="hidden" name="action" value="settings" />
+      <Button type="submit">
         {isSetupComplete ? "Änderungen speichern" : "Weiter zu Zahlungsarten"}
         {!isSetupComplete && <Icon name="arrow" size={18} />}
       </Button>
     </div>
+    {profile && remaining > 0 && (
+      <dialog
+        id="rename"
+        class="panel popup"
+        aria-labelledby="rename-title"
+        aria-describedby="rename-warning"
+      >
+        <h2 id="rename-title">Benutzernamen ändern?</h2>
+        <div id="rename-warning">
+          <p>
+            Du wechselst von <b>@{profile.handle}</b> zu <b id="new-handle"></b>.
+          </p>
+          <p>
+            Du kannst deinen Benutzernamen insgesamt nur {maxHandleChanges} Mal ändern.
+            {remaining === 1
+              ? " Dies ist deine letzte Änderung."
+              : ` Danach verbleiben dir ${remaining - 1} von ${maxHandleChanges} Änderungen.`}
+          </p>
+          <p>
+            Frühere Benutzernamen bleiben dauerhaft gesperrt, auch für dich. Alte Links führen
+            weiterhin zu deiner Zahlungsseite.
+          </p>
+        </div>
+        <div class="rename-actions">
+          <Button type="button" variant="secondary" autofocus>Abbrechen</Button>
+          <Button type="submit" name="confirmedHandle" value={profile.handle}>Benutzernamen ändern</Button>
+        </div>
+      </dialog>
+    )}
   </form>
 </Admin>
 
 <script>
+  const dialog = document.querySelector<HTMLDialogElement>("#rename");
+  const handle = document.querySelector<HTMLInputElement>('input[name="handle"]');
+  if (dialog && handle) {
+    const confirm = dialog.querySelector<HTMLButtonElement>('[name="confirmedHandle"]')!;
+    dialog.querySelector('button[type="button"]')?.addEventListener("click", () => dialog.close());
+    handle.form?.addEventListener("submit", (event) => {
+      const next = handle.value.trim().toLowerCase();
+      if (next === confirm.value || (dialog.open && event.submitter === confirm)) return;
+      event.preventDefault();
+      dialog.querySelector("#new-handle")!.textContent = "@" + next;
+      dialog.showModal();
+    });
+  }
+
   const slider = document.querySelector<HTMLInputElement>(".theme-hue");
   if (slider) {
     const previewHue = () => slider.style.setProperty("--theme-hue", slider.value);
@@ -106,6 +157,33 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
 </script>
 
 <style>
+  #rename {
+    margin: auto;
+  }
+  #rename-warning {
+    display: grid;
+    gap: var(--space-3);
+    margin-block: var(--space-4);
+    line-height: 1.5;
+  }
+  #rename-warning b {
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .rename-actions {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+  .rename-actions :global(button) {
+    flex: 1 0 auto;
+    width: auto;
+  }
+  .rename-actions :global([name="confirmedHandle"]) {
+    --color-primary: #cf1525;
+    color: white;
+  }
+
   .profile-photo {
     display: flex;
     align-items: center;

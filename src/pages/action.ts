@@ -74,9 +74,8 @@ export const POST: APIRoute = async ({ request, redirect, clientAddress }) => {
     } catch (error) {
       return redirectWithError("/settings", (error as Error).message);
     }
-    if (!saveSettings(ownerId, settings)) {
-      return redirectWithError("/settings", "Benutzername bereits vergeben oder geändert.");
-    }
+    const error = saveSettings(ownerId, settings, readField("confirmedHandle"));
+    if (error) return redirectWithError("/settings", error);
     const profile = getOwnerProfile(ownerId);
     if (!profile || !isPaymentEnabled(profile)) return redirect("/payment-methods", 303);
     return redirect("/settings?saved=1", 303);

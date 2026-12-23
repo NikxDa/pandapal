@@ -194,6 +194,38 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   assert.match(await (await get(qrPath)).text(), /GiroCode/);
   await post(ownerCookie, "status", { token, status: "revoked" });
   assert.equal((await get(requestPath)).status, 404);
+  const rename = async (handle: string, confirmedHandle = "") =>
+    (await post(ownerCookie, "settings", { handle, confirmedHandle })).headers.get("location")!;
+  const saved = "/settings?saved=1";
+  const rejected = /^\/settings\?error=/;
+  assert.match(await (await get("/settings", ownerCookie)).text(), /<dialog id="rename"/);
+  assert.match(await rename("second"), rejected);
+  assert.equal(await rename("NIK"), saved);
+  assert.equal(await rename("second", "nik"), saved);
+  assert.match(await rename("third", "nik"), rejected);
+  assert.match(await rename("NiK", "second"), rejected);
+  assert.match(
+    (await post(otherUserCookie, "settings", { handle: "NIK" })).headers.get("location")!,
+    rejected,
+  );
+  assert.equal(
+    (await post(otherUserCookie, "settings", { handle: "taken" })).headers.get("location"),
+    "/payment-methods",
+  );
+  assert.match(await rename("taken", "second"), rejected);
+  assert.equal(await rename("third", "second"), saved);
+  assert.equal(await rename("last", "third"), saved);
+  assert.match(await rename("fourth_change", "last"), rejected);
+  assert.equal(await rename("last"), saved);
+  assert.doesNotMatch(await (await get("/settings", ownerCookie)).text(), /<dialog id="rename"/);
+  for (const old of ["nik", "second", "third"]) {
+    for (const suffix of ["", "?amount=10", "/25,50?method=paypal&tab=qr"]) {
+      const redirect = await get("/@" + old + suffix);
+      assert.equal(redirect.status, 307);
+      assert.equal(redirect.headers.get("location"), "/@last" + suffix);
+    }
+  }
+  assert.equal((await get("/@last")).status, 200);
   await post(ownerCookie, "logout");
   assert.equal((await get("/dashboard", ownerCookie)).status, 302);
   await authenticate("a@example.org", "login");
