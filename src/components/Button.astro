@@ -37,16 +37,26 @@ const classes = ["button", `button--${variant}`, className];
     background-origin: border-box;
     box-shadow: 0 1px 2px rgb(34 21 117 / 10%);
     color: var(--button-ink, white);
-    @supports (color: contrast-color(white)) { color: contrast-color(var(--color-primary)); }
+    @supports (color: contrast-color(white)) {
+      color: contrast-color(var(--color-primary));
+    }
     font-size: 0.975rem;
     font-weight: 600;
     letter-spacing: -0.015em;
     text-shadow: 0 1px 1px rgb(0 0 0 / 12%);
 
-    &::-webkit-details-marker { display: none; }
-    &:hover { filter: brightness(1.055); }
-    &:active { filter: brightness(0.94); }
-    &[hidden] { display: none; }
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:hover {
+      filter: brightness(1.055);
+    }
+    &:active {
+      filter: brightness(0.94);
+    }
+    &[hidden] {
+      display: none;
+    }
   }
 
   .button--secondary,
@@ -55,12 +65,22 @@ const classes = ["button", `button--${variant}`, className];
     background-image: linear-gradient(transparent 35%, rgb(20 22 40 / 3%));
     border: 1px solid var(--color-border);
     border-block-end-color: color-mix(in srgb, var(--color-border), black 10%);
-    box-shadow: inset 0 1px 0 white, 0 1px 2px rgb(20 22 40 / 7%);
+    box-shadow:
+      inset 0 1px 0 white,
+      0 1px 2px rgb(20 22 40 / 7%);
     color: var(--color-text);
-    @supports (color: contrast-color(white)) { color: contrast-color(var(--color-surface)); }
+    @supports (color: contrast-color(white)) {
+      color: contrast-color(var(--color-surface));
+    }
     text-shadow: none;
 
-    &:hover { filter: none; background-color: var(--color-hover); }
-    &:active { filter: none; background-color: var(--color-selected); }
+    &:hover {
+      filter: none;
+      background-color: var(--color-hover);
+    }
+    &:active {
+      filter: none;
+      background-color: var(--color-selected);
+    }
   }
 </style>

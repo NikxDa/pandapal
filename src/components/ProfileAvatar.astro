@@ -8,10 +8,13 @@ interface Props {
 const { profile, size = 22 } = Astro.props;
 const name = profile?.displayName || profile?.accountHolder || profile?.handle || "?";
 ---
+
 <span class="profile-avatar" style={{ "--avatar-size": size + "px" }} aria-hidden="true">
-  {profile?.avatar
-    ? <img src={profile.avatar} alt="" width={size} height={size} />
-    : Array.from(name)[0].toUpperCase()}
+  {profile?.avatar ? (
+    <img src={profile.avatar} alt="" width={size} height={size} />
+  ) : (
+    Array.from(name)[0].toUpperCase()
+  )}
 </span>
 
 <style>

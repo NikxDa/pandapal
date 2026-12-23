@@ -13,6 +13,7 @@ const navigation = [
 ];
 const error = Astro.url.searchParams.get("error");
 ---
+
 <Base title={title}>
   <div class="admin">
     <header class="topbar">
@@ -21,15 +22,24 @@ const error = Astro.url.searchParams.get("error");
           <img src="/panda.svg?v=37" width="28" height="28" alt="" />
         </a>
         <form class="topbar__logout" action="/action" method="post">
-          <button class="topbar__logout-button" name="action" value="logout" title="Abmelden" aria-label="Abmelden">
+          <button
+            class="topbar__logout-button"
+            name="action"
+            value="logout"
+            title="Abmelden"
+            aria-label="Abmelden"
+          >
             Logout <Icon name="logout" size={16} />
           </button>
         </form>
       </div>
       <nav class="topbar__tabs" aria-label="Hauptnavigation">
         {navigation.map(({ href, label }) => (
-          <a class="topbar__tab" href={href}
-            aria-current={Astro.url.pathname === href ? "page" : undefined}>
+          <a
+            class="topbar__tab"
+            href={href}
+            aria-current={Astro.url.pathname === href ? "page" : undefined}
+          >
             {label}
           </a>
         ))}
@@ -40,8 +50,16 @@ const error = Astro.url.searchParams.get("error");
         <h1>{title}</h1>
         <slot name="actions" />
       </header>
-      {error && <p class="alert" role="alert">{error.slice(0, 120)}</p>}
-      {Astro.url.searchParams.has("saved") && <p class="notice" role="status"><Icon name="paid" size={18} /> Änderungen gespeichert.</p>}
+      {error && (
+        <p class="alert" role="alert">
+          {error.slice(0, 120)}
+        </p>
+      )}
+      {Astro.url.searchParams.has("saved") && (
+        <p class="notice" role="status">
+          <Icon name="paid" size={18} /> Änderungen gespeichert.
+        </p>
+      )}
       <slot />
     </main>
   </div>

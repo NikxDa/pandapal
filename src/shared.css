@@ -33,7 +33,10 @@
   --radius-control: 0.5rem;
   --radius-card: 0.875rem;
 
-  font: 1rem/1.5 Inter, system-ui, sans-serif;
+  font:
+    1rem/1.5 Inter,
+    system-ui,
+    sans-serif;
   color: var(--color-text);
   background: var(--color-page);
   overflow-wrap: anywhere;
@@ -41,42 +44,90 @@
 }
 
 /* Preserve the saved hue and keep the original pigment for the wash. */
-.checkout, .theme-hue {
+.checkout,
+.theme-hue {
   --theme-pigment: hsl(var(--theme-hue) 90.43% 59.02%);
   --color-primary: hsl(var(--theme-hue) 88% 26%);
 }
 
 /* Scale chroma with lightness to keep bright hues within the sRGB gamut. */
 @supports (color: oklch(from red 49% calc(c * 0.49 / l) h)) {
-  .checkout, .theme-hue {
+  .checkout,
+  .theme-hue {
     --color-primary: oklch(from var(--theme-pigment) 49% calc(c * 0.49 / l) h);
   }
 }
 
-:root, .checkout {
+:root,
+.checkout {
   --border-ink: color-mix(in srgb, var(--color-primary) 55%, black);
   --color-line: color-mix(in srgb, var(--border-ink) 12%, var(--color-surface));
   --color-border: color-mix(in srgb, var(--border-ink) 18%, var(--color-surface));
   --color-hover: color-mix(in srgb, var(--color-primary) 3%, var(--color-surface));
   --color-selected: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface));
   --color-focus: var(--color-primary);
-} 
+}
 
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
-:focus-visible { outline: 2px solid var(--color-focus); outline-offset: var(--space-1); }
-a { color: var(--color-accent); text-decoration: none; font-weight: 600; }
-a:hover { text-decoration: underline; }
-h1, h2, h3, p { margin: 0 0 var(--space-4); }
-h1, h2, h3, strong { line-height: 1.15; letter-spacing: -0.04em; }
-h1 { font-size: clamp(2rem, 4vw, 2.7rem); }
-strong, h2 { font-size: 1.5rem; }
-p, small { color: var(--color-muted); }
-hr { border: 0; border-block-start: 1px solid var(--color-line); margin-block: var(--space-6); }
-button, summary { cursor: pointer; }
-button, input, textarea { font: inherit; color: inherit; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+a:hover {
+  text-decoration: underline;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 var(--space-4);
+}
+h1,
+h2,
+h3,
+strong {
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+h1 {
+  font-size: clamp(2rem, 4vw, 2.7rem);
+}
+strong,
+h2 {
+  font-size: 1.5rem;
+}
+p,
+small {
+  color: var(--color-muted);
+}
+hr {
+  border: 0;
+  border-block-start: 1px solid var(--color-line);
+  margin-block: var(--space-6);
+}
+button,
+summary {
+  cursor: pointer;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
 
- 
 .button--link {
   display: inline-block;
   color: var(--color-accent);
@@ -87,6 +138,10 @@ button, input, textarea { font: inherit; color: inherit; }
   font-weight: 600;
   flex-shrink: 0;
 
-  &:hover { text-decoration: underline; }
-  &[hidden] { display: none; }
+  &:hover {
+    text-decoration: underline;
+  }
+  &[hidden] {
+    display: none;
+  }
 }

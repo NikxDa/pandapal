@@ -5,7 +5,12 @@ import PaymentRecipient from "../../components/PaymentRecipient.astro";
 import Button from "../../components/Button.astro";
 import PaymentLayout from "../../layouts/Payment.astro";
 import PaymentOptions from "../../components/PaymentOptions.astro";
-import { getPaymentRequest, getPublicProfile, reportPayment, undoPaymentReport } from "../../db/payments";
+import {
+  getPaymentRequest,
+  getPublicProfile,
+  reportPayment,
+  undoPaymentReport,
+} from "../../db/payments";
 import {
   parseAmountInCents,
   isPaymentEnabled,
@@ -21,9 +26,13 @@ const profile = paymentRequest
   : recipient.startsWith("@")
     ? getPublicProfile(recipient.slice(1))
     : undefined;
-const amountInCents =
-  paymentRequest?.amountInCents ?? parseAmountInCents(value);
-if (!profile || !isPaymentEnabled(profile) || !amountInCents || paymentRequest?.status === "revoked")
+const amountInCents = paymentRequest?.amountInCents ?? parseAmountInCents(value);
+if (
+  !profile ||
+  !isPaymentEnabled(profile) ||
+  !amountInCents ||
+  paymentRequest?.status === "revoked"
+)
   return new Response("Dieser Link ist nicht verfügbar.", { status: 404 });
 const cookieName = "payment-report";
 const reportId = Astro.cookies.get(cookieName)?.value;
@@ -33,10 +42,14 @@ const isReported = Boolean(paymentRequest?.paymentReportId);
 const methods = getPaymentMethods(profile, amountInCents);
 const requestedKind = Astro.url.searchParams.get("method");
 const isSingleMethod = methods.length === 1;
-const selectedMethod = methods.find(method => method.kind === requestedKind)
-  ?? (isSingleMethod && "fields" in methods[0] ? methods[0] : undefined);
-const isQuickTransfer = !paymentRequest && !!selectedMethod && "fields" in selectedMethod;
-const isPaid = isConfirmed || isReported || (isQuickTransfer && Astro.url.searchParams.get("view") === "thanks");
+const selectedMethod =
+  methods.find((method) => method.kind === requestedKind) ??
+  (isSingleMethod && "fields" in methods[0] ? methods[0] : undefined);
+const selectedTransfer =
+  selectedMethod?.kind === "bank" || selectedMethod?.kind === "wero" ? selectedMethod : undefined;
+const isQuickTransfer = !paymentRequest && !!selectedTransfer;
+const isPaid =
+  isConfirmed || isReported || (isQuickTransfer && Astro.url.searchParams.get("view") === "thanks");
 const isUndoAllowed = !isConfirmed && isReported && paymentRequest?.paymentReportId === reportId;
 
 if (Astro.request.method === "POST") {
@@ -46,7 +59,10 @@ if (Astro.request.method === "POST") {
     const receipt = reportPayment(paymentRequest.token);
     if (receipt) {
       Astro.cookies.set(cookieName, receipt, {
-        path, httpOnly: true, sameSite: "lax", secure: Astro.url.protocol === "https:",
+        path,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: Astro.url.protocol === "https:",
       });
     }
   } else if (action === "undo" && isUndoAllowed && reportId) {
@@ -55,7 +71,7 @@ if (Astro.request.method === "POST") {
   }
   return Astro.redirect(path, 303);
 }
-const transfer = !isPaid && selectedMethod && "fields" in selectedMethod ? selectedMethod : undefined;
+const transfer = isPaid ? undefined : selectedTransfer;
 const isQrTab = selectedMethod?.kind === "bank" && Astro.url.searchParams.get("tab") === "qr";
 const editedAmount = paymentRequest || isPaid ? null : Astro.url.searchParams.get("amount");
 const editedCents = parseAmountInCents(editedAmount?.trim() ?? "");
@@ -71,9 +87,10 @@ if (editedCents && editedCents !== amountInCents) {
 if (!isPaid && selectedMethod && "href" in selectedMethod) {
   return Astro.redirect(selectedMethod.href, 303);
 }
-const qrImage = !isPaid && transfer?.kind === "bank" && isQrTab
-  ? await generateGiroCode(transfer.payload)
-  : undefined;
+const qrImage =
+  !isPaid && transfer?.kind === "bank" && isQrTab
+    ? await generateGiroCode(transfer.payload)
+    : undefined;
 const amount = formatEuros(amountInCents);
 ---
 
@@ -83,121 +100,213 @@ const amount = formatEuros(amountInCents);
     <header class="summary">
       <PaymentRecipient profile={profile} />
       {paymentRequest ? (
-        <p class:list={["summary__amount", { "summary__amount--long": amount.length > 9 }]}>{amount}</p>
+        <p class:list={["summary__amount", { "summary__amount--long": amount.length > 9 }]}>
+          {amount}
+        </p>
       ) : (
-        <AmountInput value={formatDecimal(amountInCents)}
-          isInvalid={false} form={transfer ? "transfer-amount" : "payment-methods"} />
-
+        <AmountInput
+          value={formatDecimal(amountInCents)}
+          isInvalid={false}
+          form={transfer ? "transfer-amount" : "payment-methods"}
+        />
       )}
       {paymentRequest?.note && <p class="summary__note">{paymentRequest.note}</p>}
     </header>
   )}
   {isPaid ? null : transfer ? (
     <>
-    {!paymentRequest && (
-      <form id="transfer-amount" method="get" action={path} hidden>
-        <input type="hidden" name="method" value={transfer.kind} />
-        {isQrTab && <input type="hidden" name="tab" value="qr" />}
-      </form>
-    )}
-    <section class="transfer">
-      <div class="transfer__toolbar">
-        {!isSingleMethod && (
-          <a class="transfer__back" href={Astro.url.pathname}
-            aria-label="Zurück zu den Zahlungsarten" title="Zurück zu den Zahlungsarten">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 12H4m7-7-7 7 7 7" />
-            </svg>
-          </a>
-        )}
-        {transfer.kind === "wero" ? (
-          <div class="transfer__tabs transfer__tabs--single">
-            <span class="transfer__title">Zahlung mit Wero</span>
-          </div>
-        ) : <nav class="transfer__tabs" aria-label="Banküberweisung">
-          <a class="transfer__tab" href="?method=bank" aria-current={!isQrTab ? "page" : undefined}>
-            Bankdaten
-          </a>
-          <a class="transfer__tab" href="?method=bank&tab=qr" aria-current={isQrTab ? "page" : undefined}>
-            QR-Code
-          </a>
-        </nav>}
-      </div>
-      {isQrTab ? (
-        <div class="girocode__content">
-          <img class="girocode__image" width="256" height="256" src={qrImage} alt="SEPA-Überweisung als QR-Code" />
-          <a download="GiroCode.png" href={qrImage}>QR-Code speichern</a>
-          <p class="girocode__hint">
-            Mit deiner Banking-App scannen oder das gespeicherte Bild
-            importieren, falls unterstützt.
-          </p>
-        </div>
-      ) : (
-        <dl class="transfer__fields">
-          {transfer.fields.map(([label, value, copyValue = value]) => (
-            <div class="transfer__field">
-              <dt class="transfer__label">{label}</dt>
-              <dd class="transfer__value">{value}</dd>
-              <dd class="transfer__action">
-                <button hidden class="transfer__copy" data-copy={copyValue} aria-label={label + " kopieren"}>
-                  <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-                    <g class="transfer__copy-icon">
-                      <rect x="8" y="8" width="13" height="13" rx="3" />
-                      <path d="M5 16a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 2" />
-                    </g>
-                    <path class="transfer__check-icon" d="m4 12 5 5L20 6" stroke-width="2.3" stroke-linejoin="round" />
-                  </svg>
-                  <span class="transfer__copy-label" aria-hidden="true">
-                    <span class="transfer__copy-prompt">Kopieren</span>
-                    <span class="transfer__copy-success">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m4 12 5 5L20 6" />
-                      </svg>
-                      Kopiert
-                    </span>
-                  </span>
-                  <span class="transfer__copy-status" aria-live="polite"></span>
-                </button>
-              </dd>
-            </div>
-          ))}
-        </dl>
+      {!paymentRequest && (
+        <form id="transfer-amount" method="get" action={path} hidden>
+          <input type="hidden" name="method" value={transfer.kind} />
+          {isQrTab && <input type="hidden" name="tab" value="qr" />}
+        </form>
       )}
-      <small class="transfer__hint">
-        {transfer.kind === "wero" && "Öffne Wero in deiner Banking-App oder der Wero-App und gib den Kontakt und den Betrag ein. "}
-        Prüfe Empfänger und Betrag vor der Freigabe.
-        {paymentRequest && " Der Status wird manuell aktualisiert."}
-      </small>
-    </section>
+      <section class="transfer">
+        <div class="transfer__toolbar">
+          {!isSingleMethod && (
+            <a
+              class="transfer__back"
+              href={Astro.url.pathname}
+              aria-label="Zurück zu den Zahlungsarten"
+              title="Zurück zu den Zahlungsarten"
+            >
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M20 12H4m7-7-7 7 7 7" />
+              </svg>
+            </a>
+          )}
+          {transfer.kind === "wero" ? (
+            <div class="transfer__tabs transfer__tabs--single">
+              <span class="transfer__title">Zahlung mit Wero</span>
+            </div>
+          ) : (
+            <nav class="transfer__tabs" aria-label="Banküberweisung">
+              <a
+                class="transfer__tab"
+                href="?method=bank"
+                aria-current={!isQrTab ? "page" : undefined}
+              >
+                Bankdaten
+              </a>
+              <a
+                class="transfer__tab"
+                href="?method=bank&tab=qr"
+                aria-current={isQrTab ? "page" : undefined}
+              >
+                QR-Code
+              </a>
+            </nav>
+          )}
+        </div>
+        {isQrTab ? (
+          <div class="girocode__content">
+            <img
+              class="girocode__image"
+              width="256"
+              height="256"
+              src={qrImage}
+              alt="SEPA-Überweisung als QR-Code"
+            />
+            <a download="GiroCode.png" href={qrImage}>
+              QR-Code speichern
+            </a>
+            <p class="girocode__hint">
+              Mit deiner Banking-App scannen oder das gespeicherte Bild importieren, falls
+              unterstützt.
+            </p>
+          </div>
+        ) : (
+          <dl class="transfer__fields">
+            {transfer.fields.map(([label, value, copyValue = value]) => (
+              <div class="transfer__field">
+                <dt class="transfer__label">{label}</dt>
+                <dd class="transfer__value">{value}</dd>
+                <dd class="transfer__action">
+                  <button
+                    hidden
+                    class="transfer__copy"
+                    data-copy={copyValue}
+                    aria-label={label + " kopieren"}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    >
+                      <g class="transfer__copy-icon">
+                        <rect x="8" y="8" width="13" height="13" rx="3" />
+                        <path d="M5 16a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 2" />
+                      </g>
+                      <path
+                        class="transfer__check-icon"
+                        d="m4 12 5 5L20 6"
+                        stroke-width="2.3"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                    <span class="transfer__copy-label" aria-hidden="true">
+                      <span class="transfer__copy-prompt">Kopieren</span>
+                      <span class="transfer__copy-success">
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m4 12 5 5L20 6" />
+                        </svg>
+                        Kopiert
+                      </span>
+                    </span>
+                    <span class="transfer__copy-status" aria-live="polite"></span>
+                  </button>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <small class="transfer__hint">
+          {transfer.kind === "wero" &&
+            "Öffne Wero in deiner Banking-App oder der Wero-App und gib den Kontakt und den Betrag ein. "}
+          Prüfe Empfänger und Betrag vor der Freigabe.
+          {paymentRequest && " Der Status wird manuell aktualisiert."}
+        </small>
+      </section>
     </>
   ) : (
     <PaymentOptions methods={methods} />
   )}
   {(isQuickTransfer || (paymentRequest && (!isPaid || isUndoAllowed))) && (
-    <form method={paymentRequest ? "post" : "get"} action={path}
-      class:list={["paid-section", { "paid-section--undo": isPaid }]}>
+    <form
+      method={paymentRequest ? "post" : "get"}
+      action={path}
+      class:list={["paid-section", { "paid-section--undo": isPaid }]}
+    >
       {isQuickTransfer && (
         <>
-          <input type="hidden" name="method" value={selectedMethod.kind} />
+          <input type="hidden" name="method" value={selectedTransfer.kind} />
           {isQrTab && <input type="hidden" name="tab" value="qr" />}
           {!isPaid && <input type="hidden" name="view" value="thanks" />}
         </>
       )}
       <h2 class="payment-divider" data-paid-question>
-        {isPaid ? "Doch nicht bezahlt?" : selectedMethod ? "Du hast die Zahlung abgeschlossen?" : "Du hast schon bezahlt?"}
+        {isPaid
+          ? "Doch nicht bezahlt?"
+          : selectedMethod
+            ? "Du hast die Zahlung abgeschlossen?"
+            : "Du hast schon bezahlt?"}
       </h2>
-      <Button name={paymentRequest ? "action" : undefined} value={isPaid ? "undo" : "report"} variant={transfer ? "primary" : "secondary"}>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          {isPaid ? <path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2" /> : (
-            <g><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></g>
+      <Button
+        name={paymentRequest ? "action" : undefined}
+        value={isPaid ? "undo" : "report"}
+        variant={transfer ? "primary" : "secondary"}
+      >
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          {isPaid ? (
+            <path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2" />
+          ) : (
+            <g>
+              <circle cx="12" cy="12" r="9" />
+              <path d="m8 12 3 3 5-6" />
+            </g>
           )}
         </svg>
         {isPaid
-          ? (paymentRequest ? "Zahlungsmeldung zurücknehmen" : "Zurück zur Zahlung")
-          : (paymentRequest ? "Als bezahlt markieren" : "Ich habe bezahlt")}
+          ? paymentRequest
+            ? "Zahlungsmeldung zurücknehmen"
+            : "Zurück zur Zahlung"
+          : paymentRequest
+            ? "Als bezahlt markieren"
+            : "Ich habe bezahlt"}
       </Button>
     </form>
   )}
@@ -205,7 +314,8 @@ const amount = formatEuros(amountInCents);
 
 <script>
   document.addEventListener("click", (event) => {
-    if (!(event.target instanceof HTMLInputElement) || !event.target.matches(".methods__radio")) return;
+    if (!(event.target instanceof HTMLInputElement) || !event.target.matches(".methods__radio"))
+      return;
     const question = document.querySelector("[data-paid-question]");
     if (question) question.textContent = "Du hast die Zahlung abgeschlossen?";
   });

@@ -1,5 +1,8 @@
 ---
-interface Props { isConfirmed: boolean; isQuickLink: boolean }
+interface Props {
+  isConfirmed: boolean;
+  isQuickLink: boolean;
+}
 const { isConfirmed, isQuickLink } = Astro.props;
 const confetti = Array.from({ length: 10 }, (_, index) => {
   const angle = (index / 10) * Math.PI * 2;
@@ -12,18 +15,30 @@ const confetti = Array.from({ length: 10 }, (_, index) => {
   };
 });
 ---
+
 <section class="thanks" role="status">
   <div class="thanks__burst" aria-hidden="true">
-    {confetti.map(style => <span class="thanks__piece" style={style}></span>)}
+    {confetti.map((style) => (
+      <span class="thanks__piece" style={style}></span>
+    ))}
     <svg class="thanks__check" width="56" height="56" viewBox="0 0 56 56" fill="none">
-      <path d="m17 28 7 7 15-15" stroke="currentColor" stroke-width="3.5"
-        stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
+      <path
+        d="m17 28 7 7 15-15"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        pathLength="1"
+      />
     </svg>
   </div>
   <h2 class="thanks__title">Vielen Dank für deine Zahlung!</h2>
   <p class="thanks__message">
-    {isQuickLink ? "Du kannst diese Seite schließen." : isConfirmed ? "Als bezahlt markiert. Du kannst diese Seite schließen."
-      : "Als bezahlt gemeldet. Die Bestätigung steht noch aus."}
+    {isQuickLink
+      ? "Du kannst diese Seite schließen."
+      : isConfirmed
+        ? "Als bezahlt markiert. Du kannst diese Seite schließen."
+        : "Als bezahlt gemeldet. Die Bestätigung steht noch aus."}
   </p>
 </section>
 
@@ -38,7 +53,10 @@ const confetti = Array.from({ length: 10 }, (_, index) => {
     height: 6rem;
     margin-block-end: var(--space-3);
   }
-  .thanks__check, .thanks__piece { grid-area: 1 / 1; }
+  .thanks__check,
+  .thanks__piece {
+    grid-area: 1 / 1;
+  }
   .thanks__check {
     background: var(--color-primary);
     color: var(--button-ink, white);
@@ -58,21 +76,46 @@ const confetti = Array.from({ length: 10 }, (_, index) => {
     border-radius: 50%;
     opacity: 0.6;
   }
-  .thanks__title { margin: 0; font-size: 1.25rem; line-height: 1.3; }
-  .thanks__message { margin: var(--space-2) auto 0; font-size: 0.875rem; text-wrap: balance; }
+  .thanks__title {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+  .thanks__message {
+    margin: var(--space-2) auto 0;
+    font-size: 0.875rem;
+    text-wrap: balance;
+  }
 
   @media (prefers-reduced-motion: no-preference) {
-    .thanks__check { animation: pop 450ms cubic-bezier(.2, 1.6, .4, 1); }
+    .thanks__check {
+      animation: pop 450ms cubic-bezier(0.2, 1.6, 0.4, 1);
+    }
     .thanks__check path {
       stroke-dasharray: 1;
       animation: draw 320ms 160ms ease-out backwards;
     }
-    .thanks__piece { animation: scatter 800ms var(--delay) cubic-bezier(.15,.85,.25,1) backwards; }
-    @keyframes pop { from { transform: scale(.4); opacity: 0; } }
-    @keyframes draw { from { stroke-dashoffset: 1; } }
+    .thanks__piece {
+      animation: scatter 800ms var(--delay) cubic-bezier(0.15, 0.85, 0.25, 1) backwards;
+    }
+    @keyframes pop {
+      from {
+        transform: scale(0.4);
+        opacity: 0;
+      }
+    }
+    @keyframes draw {
+      from {
+        stroke-dashoffset: 1;
+      }
+    }
     @keyframes scatter {
-      from { transform: translate(0, 0) rotate(0deg) scale(0); }
-      68% { transform: translate(var(--x), calc(var(--y) - 6px)) rotate(var(--spin)); }
+      from {
+        transform: translate(0, 0) rotate(0deg) scale(0);
+      }
+      68% {
+        transform: translate(var(--x), calc(var(--y) - 6px)) rotate(var(--spin));
+      }
     }
   }
 </style>

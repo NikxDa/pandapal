@@ -6,7 +6,9 @@ import { createNoiseGrid, washTransforms } from "../src/lib/wash.ts";
 const isShaderMask = process.argv.includes("--mask");
 const width = isShaderMask ? 1440 : 1920;
 const height = isShaderMask ? 960 : 1280;
-const outputDirectory = resolve(process.argv.slice(2).find(arg => arg !== "--mask") ?? "public/backgrounds");
+const outputDirectory = resolve(
+  process.argv.slice(2).find((arg) => arg !== "--mask") ?? "public/backgrounds",
+);
 
 const themes = [
   { name: "lavender", pigment: [143, 139, 239], paper: [252, 250, 255] },
@@ -41,8 +43,11 @@ function noise(x: number, y: number) {
     const right = (column + 1) & 255;
     const top = (row & 255) * 256;
     const bottom = ((row + 1) & 255) * 256;
-    return mix(mix(grid[top + left], grid[top + right], horizontal),
-      mix(grid[bottom + left], grid[bottom + right], horizontal), vertical);
+    return mix(
+      mix(grid[top + left], grid[top + right], horizontal),
+      mix(grid[bottom + left], grid[bottom + right], horizontal),
+      vertical,
+    );
   }
   const index = (column + row * 256) & 65535;
   const top = mix(grid[index], grid[(index + 1) & 65535], horizontal);
@@ -111,7 +116,9 @@ for (const { name, pigment, paper } of themes) {
   }
   if (isShaderMask) {
     await sharp(pixels, { raw: { width, height, channels: 4 } })
-      .blur(1.5).webp({ alphaQuality: 85 }).toFile(join(outputDirectory, "wash-mask.webp"));
+      .blur(1.5)
+      .webp({ alphaQuality: 85 })
+      .toFile(join(outputDirectory, "wash-mask.webp"));
     continue;
   }
   const output = join(outputDirectory, name + ".webp");

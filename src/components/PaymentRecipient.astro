@@ -3,10 +3,13 @@ import ProfileAvatar from "./ProfileAvatar.astro";
 import { getRecipientName } from "../lib/payment";
 import type { PaymentProfile } from "../db/schema";
 
-interface Props { profile: PaymentProfile }
+interface Props {
+  profile: PaymentProfile;
+}
 const { profile } = Astro.props;
 const recipientName = getRecipientName(profile);
 ---
+
 <h1 class="summary__title">
   Geld an
   <span class="summary__recipient">

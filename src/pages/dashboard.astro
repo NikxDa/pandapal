@@ -17,26 +17,42 @@ for (const request of requests) {
   if (request.status !== "revoked") totals[request.status] += request.amountInCents;
 }
 const quickLink = profile ? siteOrigin + "/@" + profile.handle : "";
-const dateFormatter = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "Europe/Berlin" });
+const dateFormatter = new Intl.DateTimeFormat("de-DE", {
+  dateStyle: "medium",
+  timeZone: "Europe/Berlin",
+});
 ---
+
 <Admin title="Anfragen">
   {isReady && (
     <div class="admin__actions" slot="actions">
-      <button class="quick-link" hidden data-copy={quickLink} aria-label="Schnelllink kopieren" title="Schnelllink kopieren">
-        <Icon name="link" size={16} /><span aria-live="polite">Schnelllink</span>
+      <button
+        class="quick-link"
+        hidden
+        data-copy={quickLink}
+        aria-label="Schnelllink kopieren"
+        title="Schnelllink kopieren"
+      >
+        <Icon name="link" size={16} />
+        <span aria-live="polite">Schnelllink</span>
       </button>
-      <Button type="button" popovertarget="new-request"><Icon name="plus" size={16} /> Neue Anfrage</Button>
+      <Button type="button" popovertarget="new-request">
+        <Icon name="plus" size={16} /> Neue Anfrage</Button>
     </div>
   )}
   {!isReady ? (
     <section class="empty">
       <h2>{profile ? "Zahlungsart hinzufügen" : "Richte deine Zahlungsseite ein"}</h2>
-      <a href={profile ? "/payment-methods" : "/settings"}>{profile ? "Zu den Zahlungsarten" : "Profil einrichten"}</a>
+      <a href={profile ? "/payment-methods" : "/settings"}>
+        {profile ? "Zu den Zahlungsarten" : "Profil einrichten"}
+      </a>
     </section>
   ) : (
     <>
       {requests.length === 0 ? (
-        <div class="empty"><h2>Noch keine Anfragen</h2></div>
+        <div class="empty">
+          <h2>Noch keine Anfragen</h2>
+        </div>
       ) : (
         <table class="ledger" aria-label="Zahlungsanfragen">
           <thead>
@@ -44,93 +60,152 @@ const dateFormatter = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", ti
               <th scope="col">Anfrage</th>
               <th scope="col">Erstellt</th>
               <th scope="col">Status</th>
-              <th scope="col" class="ledger__amount">Betrag</th>
+              <th scope="col" class="ledger__amount">
+                Betrag
+              </th>
               <th scope="col" aria-label="Aktionen"></th>
             </tr>
           </thead>
           <tbody>
-          {requests.map((request) => {
-            const requestUrl = siteOrigin + "/r/" + request.token;
-            const isRevoked = request.status === "revoked";
-            const isOpen = request.status === "open";
-            const requestId = request.token.slice(0, 8);
-            return (
-              <tr class="ledger__row" id={"r-" + request.token}>
-                <td class="ledger__name">
-                  {isRevoked ? <b>{request.note || "#" + requestId}</b> :
-                    <a href={requestUrl}>{request.note || "#" + requestId}</a>}
-                </td>
-                <td class="ledger__date"><time datetime={request.createdAt.toISOString()}>{dateFormatter.format(request.createdAt)}</time></td>
-                <td class="ledger__status">
-                  <span class:list={["badge", request.paymentReportId ? "badge--reported" : "badge--" + request.status]}>
-                    {request.paymentReportId ? "Gemeldet" : labels[request.status]}
-                  </span>
-                </td>
-                <td class="ledger__amount">{formatEuros(request.amountInCents)}</td>
-                <td class="ledger__controls">
-                  {!isRevoked && (
-                    <div class="ledger__actions">
-                      <button hidden class="icon-button ledger__copy" data-copy={requestUrl}
-                        title="Link kopieren" aria-label={"Link für Anfrage " + requestId + " kopieren"}>
-                        <Icon name="link" size={16} />
-                        <span aria-live="polite"></span>
-                      </button>
-                      <button class="icon-button" popovertarget={"manage-" + request.token}
-                        aria-label={"Anfrage " + requestId + " verwalten"} title="Anfrage verwalten">
-                        <Icon name="more" />
-                      </button>
-                      <form id={"manage-" + request.token} class="request-menu" popover="auto"
-                        action="/action" method="post" aria-label="Anfrage verwalten">
-                        <input type="hidden" name="action" value="status" />
-                        <input type="hidden" name="token" value={request.token} />
-                        <button class="request-menu__item" name="status" value={isOpen ? "paid" : "open"}>
-                          <Icon name={isOpen ? "paid" : "open"} size={16} />
-                          {request.paymentReportId ? "Zahlungseingang bestätigen" : isOpen ? "Als bezahlt markieren" : "Wieder öffnen"}
+            {requests.map((request) => {
+              const requestUrl = siteOrigin + "/r/" + request.token;
+              const isRevoked = request.status === "revoked";
+              const isOpen = request.status === "open";
+              const requestId = request.token.slice(0, 8);
+              return (
+                <tr class="ledger__row" id={"r-" + request.token}>
+                  <td class="ledger__name">
+                    {isRevoked ? (
+                      <b>{request.note || "#" + requestId}</b>
+                    ) : (
+                      <a href={requestUrl}>{request.note || "#" + requestId}</a>
+                    )}
+                  </td>
+                  <td class="ledger__date">
+                    <time datetime={request.createdAt.toISOString()}>
+                      {dateFormatter.format(request.createdAt)}
+                    </time>
+                  </td>
+                  <td class="ledger__status">
+                    <span
+                      class:list={[
+                        "badge",
+                        request.paymentReportId ? "badge--reported" : "badge--" + request.status,
+                      ]}
+                    >
+                      {request.paymentReportId ? "Gemeldet" : labels[request.status]}
+                    </span>
+                  </td>
+                  <td class="ledger__amount">{formatEuros(request.amountInCents)}</td>
+                  <td class="ledger__controls">
+                    {!isRevoked && (
+                      <div class="ledger__actions">
+                        <button
+                          hidden
+                          class="icon-button ledger__copy"
+                          data-copy={requestUrl}
+                          title="Link kopieren"
+                          aria-label={"Link für Anfrage " + requestId + " kopieren"}
+                        >
+                          <Icon name="link" size={16} />
+                          <span aria-live="polite"></span>
                         </button>
-                        {request.paymentReportId && (
-                          <button class="request-menu__item" name="status" value="dismiss">
-                            <Icon name="open" size={16} /> Meldung zurücksetzen
+                        <button
+                          class="icon-button"
+                          popovertarget={"manage-" + request.token}
+                          aria-label={"Anfrage " + requestId + " verwalten"}
+                          title="Anfrage verwalten"
+                        >
+                          <Icon name="more" />
+                        </button>
+                        <form
+                          id={"manage-" + request.token}
+                          class="request-menu"
+                          popover="auto"
+                          action="/action"
+                          method="post"
+                          aria-label="Anfrage verwalten"
+                        >
+                          <input type="hidden" name="action" value="status" />
+                          <input type="hidden" name="token" value={request.token} />
+                          <button
+                            class="request-menu__item"
+                            name="status"
+                            value={isOpen ? "paid" : "open"}
+                          >
+                            <Icon name={isOpen ? "paid" : "open"} size={16} />
+                            {request.paymentReportId
+                              ? "Zahlungseingang bestätigen"
+                              : isOpen
+                                ? "Als bezahlt markieren"
+                                : "Wieder öffnen"}
                           </button>
-                        )}
-                        <details class="request-menu__revoke">
-                          <summary class="request-menu__item">
-                            <Icon name="close" size={16} /> Anfrage widerrufen
-                          </summary>
-                          <button class="request-menu__item" name="status" value="revoked">
-                            Link dauerhaft sperren
-                          </button>
-                        </details>
-                      </form>
-                    </div>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
+                          {request.paymentReportId && (
+                            <button class="request-menu__item" name="status" value="dismiss">
+                              <Icon name="open" size={16} /> Meldung zurücksetzen
+                            </button>
+                          )}
+                          <details class="request-menu__revoke">
+                            <summary class="request-menu__item">
+                              <Icon name="close" size={16} /> Anfrage widerrufen
+                            </summary>
+                            <button class="request-menu__item" name="status" value="revoked">
+                              Link dauerhaft sperren
+                            </button>
+                          </details>
+                        </form>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}
       {requests.length > 0 && (
         <footer class="totals">
-          <span>Offen <b>{formatEuros(totals.open)}</b></span>
-          <span>Bezahlt <b>{formatEuros(totals.paid)}</b></span>
+          <span>
+            Offen <b>{formatEuros(totals.open)}</b>
+          </span>
+          <span>
+            Bezahlt <b>{formatEuros(totals.paid)}</b>
+          </span>
         </footer>
       )}
       <section id="new-request" popover="auto" class="panel popup" aria-label="Neue Anfrage">
         <div class="panel__heading">
           <h2>Neue Anfrage</h2>
-          <button class="icon-button" popovertarget="new-request" popovertargetaction="hide" aria-label="Schließen">
-            <Icon name="close"/>
+          <button
+            class="icon-button"
+            popovertarget="new-request"
+            popovertargetaction="hide"
+            aria-label="Schließen"
+          >
+            <Icon name="close" />
           </button>
         </div>
         <form action="/action" method="post" class="form">
           <label class="form__label">
             Betrag in Euro
-            <input class="form__control" name="amount" inputmode="decimal" placeholder="25,50" pattern="[0-9]{1,9}([,.][0-9]{1,2})?" required autofocus />
+            <input
+              class="form__control"
+              name="amount"
+              inputmode="decimal"
+              placeholder="25,50"
+              pattern="[0-9]{1,9}([,.][0-9]{1,2})?"
+              required
+              autofocus
+            />
           </label>
           <label class="form__label">
             Nachricht <span class="form__optional">optional</span>
-            <textarea class="form__control" name="note" maxlength="280" placeholder="Pizza am Freitag"></textarea>
+            <textarea
+              class="form__control"
+              name="note"
+              maxlength="280"
+              placeholder="Pizza am Freitag"
+            ></textarea>
             <small>Für alle mit dem Link sichtbar.</small>
           </label>
           <Button name="action" value="create">Link erstellen</Button>

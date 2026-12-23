@@ -7,7 +7,6 @@ import { ClientRouter } from "astro:transitions";
 import "../payment.css";
 import "../backgrounds.css";
 
-
 interface Props {
   profile: PaymentProfile;
   requestToken?: string;
@@ -50,7 +49,11 @@ const previewImage = `${siteOrigin}/preview/${previewKey}.jpg?hue=${themeHue}`;
     <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/panda.svg" />
   </head>
-  <body class="checkout" style={{ "--theme-hue": String(themeHue), "--button-ink": buttonInk(themeHue) }} transition:animate="none">
+  <body
+    class="checkout"
+    style={{ "--theme-hue": String(themeHue), "--button-ink": buttonInk(themeHue) }}
+    transition:animate="none"
+  >
     <div
       class="checkout__background wash"
       transition:persist={"wash-" + themeHue}
@@ -62,7 +65,9 @@ const previewImage = `${siteOrigin}/preview/${previewKey}.jpg?hue=${themeHue}`;
       </main>
       {isSignedIn && (
         <footer class="checkout__footer">
-          <a href="/dashboard" data-astro-reload>Zur Übersicht</a>
+          <a href="/dashboard" data-astro-reload>
+            Zur Übersicht
+          </a>
         </footer>
       )}
     </div>

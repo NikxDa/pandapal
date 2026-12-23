@@ -9,6 +9,7 @@ const session = await auth.api.getSession({ headers: Astro.request.headers });
 if (!session) return Astro.redirect("/");
 const profile = getOwnerProfile(session.user.id);
 ---
+
 <Admin title="Zahlungsarten">
   {!profile ? (
     <section class="empty">
@@ -24,13 +25,23 @@ const profile = getOwnerProfile(session.user.id);
         </div>
         <label class="form__label">
           Kontoinhaber
-          <input class="form__control" name="accountHolder" maxlength="70"
-            value={profile.accountHolder} placeholder="Name wie bei der Bank" />
+          <input
+            class="form__control"
+            name="accountHolder"
+            maxlength="70"
+            value={profile.accountHolder}
+            placeholder="Name wie bei der Bank"
+          />
         </label>
         <div class="editor__pair">
           <label class="form__label">
             Deutsche IBAN
-            <input class="form__control" name="iban" placeholder="DE…" value={formatIban(profile.iban)} />
+            <input
+              class="form__control"
+              name="iban"
+              placeholder="DE…"
+              value={formatIban(profile.iban)}
+            />
           </label>
           <label class="form__label">
             BIC <span class="form__optional">optional</span>
@@ -47,15 +58,22 @@ const profile = getOwnerProfile(session.user.id);
           PayPal.Me-Name
           <span class="input-group">
             <span class="input-group__prefix">paypal.me/</span>
-            <input class="form__control" name="paypalUsername" maxlength="20"
-              value={profile.paypalUsername} placeholder="deinname" />
+            <input
+              class="form__control"
+              name="paypalUsername"
+              maxlength="20"
+              value={profile.paypalUsername}
+              placeholder="deinname"
+            />
           </span>
         </label>
       </section>
-      {([
-        ["Wise", "Wisetag", "wiseTag", 50],
-        ["Revolut", "Revtag", "revTag", 30],
-      ] as const).map(([provider, label, field, length]) => (
+      {(
+        [
+          ["Wise", "Wisetag", "wiseTag", 50],
+          ["Revolut", "Revtag", "revTag", 30],
+        ] as const
+      ).map(([provider, label, field, length]) => (
         <section class="editor__section">
           <div class="editor__heading">
             <h2>{provider}</h2>
@@ -65,8 +83,13 @@ const profile = getOwnerProfile(session.user.id);
             {label}
             <span class="input-group">
               <span class="input-group__prefix">@</span>
-              <input class="form__control" name={field} maxlength={length}
-                value={profile[field]} placeholder="deinname" />
+              <input
+                class="form__control"
+                name={field}
+                maxlength={length}
+                value={profile[field]}
+                placeholder="deinname"
+              />
             </span>
           </label>
         </section>
@@ -78,8 +101,13 @@ const profile = getOwnerProfile(session.user.id);
         </div>
         <label class="form__label">
           Mobilnummer oder E-Mail
-          <input class="form__control" name="weroContact" maxlength="254"
-            value={profile.weroContact} placeholder="+49 … oder name@example.org" />
+          <input
+            class="form__control"
+            name="weroContact"
+            maxlength="254"
+            value={profile.weroContact}
+            placeholder="+49 … oder name@example.org"
+          />
           <small>Dein Wero-Kontakt ist für alle mit dem Zahlungslink sichtbar.</small>
         </label>
       </section>

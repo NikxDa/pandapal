@@ -4,6 +4,7 @@ import "../backgrounds.css";
 import Avatar from "../assets/avatar.svg";
 import PaymentOptions from "./PaymentOptions.astro";
 ---
+
 <section class="panel demo__panel" inert aria-hidden="true">
   <div class="wash demo__wash"></div>
   <div class="checkout__card demo__card">
@@ -18,7 +19,15 @@ import PaymentOptions from "./PaymentOptions.astro";
       </p>
       <p class="summary__amount">25,50 €</p>
     </div>
-    <PaymentOptions methods={[{ kind: "bank" }, { kind: "paypal" }, { kind: "wise" }, { kind: "revolut" }, { kind: "wero" }]} />
+    <PaymentOptions
+      methods={[
+        { kind: "bank" },
+        { kind: "paypal" },
+        { kind: "wise" },
+        { kind: "revolut" },
+        { kind: "wero" },
+      ]}
+    />
   </div>
 </section>
 <script>
@@ -43,20 +52,34 @@ import PaymentOptions from "./PaymentOptions.astro";
     padding: var(--space-6);
     border: 0;
   }
-  .demo__wash { position: absolute; inset: 0; }
+  .demo__wash {
+    position: absolute;
+    inset: 0;
+  }
   .demo__card {
     --card-padding: var(--space-5);
     --color-pattern: color-mix(in srgb, var(--color-primary) 8%, transparent);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .demo__card :global(.methods__option) { transition: background-color 350ms; }
-    .demo__card :global(.methods__radio) { transition: border 250ms; }
-    .demo__card :global(.methods__action) { animation: reveal 320ms ease-out; }
+    .demo__card :global(.methods__option) {
+      transition: background-color 350ms;
+    }
+    .demo__card :global(.methods__radio) {
+      transition: border 250ms;
+    }
+    .demo__card :global(.methods__action) {
+      animation: reveal 320ms ease-out;
+    }
     @keyframes reveal {
-      from { opacity: 0; transform: translateY(3px); }
+      from {
+        opacity: 0;
+        transform: translateY(3px);
+      }
     }
   }
   @media (width < 56rem) {
-    .demo__panel { display: none; }
+    .demo__panel {
+      display: none;
+    }
   }
 </style>

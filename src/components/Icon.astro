@@ -1,7 +1,8 @@
 ---
 const paths = {
   requests: "M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6m-6 4h4",
-  settings: "M4 7h4m4 0h8M4 17h8m4 0h4M8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m4 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+  settings:
+    "M4 7h4m4 0h8M4 17h8m4 0h4M8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m4 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
   card: "M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2 9h20M6 15h4",
   logout: "M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5m5-14 5 5-5 5m5-5H9",
   plus: "M12 5v14M5 12h14",
@@ -13,10 +14,23 @@ const paths = {
   arrow: "M5 12h14m-6-6 6 6-6 6",
   more: "M5 12h.2M12 12h.2M19 12h.2",
 };
-interface Props { name: keyof typeof paths; size?: number }
+interface Props {
+  name: keyof typeof paths;
+  size?: number;
+}
 const { name, size = 20 } = Astro.props;
 ---
-<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-  stroke-width={name === "more" ? 3.5 : 1.8} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width={name === "more" ? 3.5 : 1.8}
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
   <path d={paths[name]} />
 </svg>

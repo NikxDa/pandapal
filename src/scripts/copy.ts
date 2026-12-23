@@ -22,29 +22,27 @@ async function copyText(value: string) {
 }
 
 function enableCopyButtons() {
-  document
-    .querySelectorAll<HTMLButtonElement>("[data-copy][hidden]")
-    .forEach((button) => {
-      const copyLabel = button.querySelector("[aria-live]") ?? button;
-      const initialLabel = copyLabel.textContent;
-      let resetTimer: number | undefined;
-      button.hidden = false;
-      button.onclick = async () => {
-        try {
-          await copyText(button.dataset.copy!);
-          button.dataset.feedback = "success";
-          copyLabel.textContent = "Kopiert";
-        } catch {
-          button.dataset.feedback = "error";
-          copyLabel.textContent = "Bitte markieren";
-        }
-        window.clearTimeout(resetTimer);
-        resetTimer = window.setTimeout(() => {
-          button.removeAttribute("data-feedback");
-          copyLabel.textContent = initialLabel;
-        }, 1800);
-      };
-    });
+  document.querySelectorAll<HTMLButtonElement>("[data-copy][hidden]").forEach((button) => {
+    const copyLabel = button.querySelector("[aria-live]") ?? button;
+    const initialLabel = copyLabel.textContent;
+    let resetTimer: number | undefined;
+    button.hidden = false;
+    button.onclick = async () => {
+      try {
+        await copyText(button.dataset.copy!);
+        button.dataset.feedback = "success";
+        copyLabel.textContent = "Kopiert";
+      } catch {
+        button.dataset.feedback = "error";
+        copyLabel.textContent = "Bitte markieren";
+      }
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        button.removeAttribute("data-feedback");
+        copyLabel.textContent = initialLabel;
+      }, 1800);
+    };
+  });
 }
 
 enableCopyButtons();

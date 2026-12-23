@@ -6,12 +6,26 @@ interface Props {
 }
 const { value, isInvalid, form } = Astro.props;
 ---
+
 <label class="summary__amount amount-input" style={{ "--digits": Math.max(4, value.length) }}>
-  <input class="amount-input__field" name="amount" form={form} value={value}
-    inputmode="decimal" enterkeyhint="done" placeholder="0,00" autocomplete="off"
-    aria-label="Betrag in Euro" aria-invalid={isInvalid ? "true" : "false"}
-    aria-describedby="amount-error" aria-required="true" />
-  <span class="amount-input__display" aria-hidden="true">{value || "0,00"}{!isInvalid && "€"}</span>
+  <input
+    class="amount-input__field"
+    name="amount"
+    form={form}
+    value={value}
+    inputmode="decimal"
+    enterkeyhint="done"
+    placeholder="0,00"
+    autocomplete="off"
+    aria-label="Betrag in Euro"
+    aria-invalid={isInvalid ? "true" : "false"}
+    aria-describedby="amount-error"
+    aria-required="true"
+  />
+  <span class="amount-input__display" aria-hidden="true">
+    {value || "0,00"}
+    {!isInvalid && "€"}
+  </span>
 </label>
 <p id="amount-error" class="amount-input__error" role="alert" hidden={!isInvalid}>
   Bitte gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.
@@ -29,7 +43,8 @@ const { value, isInvalid, form } = Astro.props;
     const isTransfer = form.id === "transfer-amount";
     const initialCents = parseAmountInCents(input.defaultValue);
     let lastValidCents = initialCents;
-    const resize = () => input.parentElement?.style.setProperty("--digits", String(Math.max(4, input.value.length)));
+    const resize = () =>
+      input.parentElement?.style.setProperty("--digits", String(Math.max(4, input.value.length)));
     const validate = () => {
       const cents = parseAmountInCents(input.value.trim()) || lastValidCents;
       lastValidCents = cents;
@@ -135,6 +150,9 @@ const { value, isInvalid, form } = Astro.props;
     color: transparent;
     box-shadow: 0 1px var(--color-focus);
   }
-  .amount-input__error { margin: var(--space-2) 0 0; font-size: 0.8125rem; color: var(--color-alert); }
-
+  .amount-input__error {
+    margin: var(--space-2) 0 0;
+    font-size: 0.8125rem;
+    color: var(--color-alert);
+  }
 </style>

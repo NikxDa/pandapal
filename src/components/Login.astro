@@ -15,11 +15,19 @@ const error = Astro.url.searchParams.get("error");
 <form action="/action" method="post" class="form">
   <label class="form__label">
     E-Mail
-    <input class="form__control" type="email" name="email" placeholder="name@example.org" autocomplete="email" required />
+    <input
+      class="form__control"
+      type="email"
+      name="email"
+      placeholder="name@example.org"
+      autocomplete="email"
+      required
+    />
   </label>
   <label class="form__label">
     Passwort
-    <input class="form__control"
+    <input
+      class="form__control"
       type="password"
       name="password"
       placeholder={isRegistration ? "Mindestens 10 Zeichen" : "••••••••"}
@@ -32,14 +40,23 @@ const error = Astro.url.searchParams.get("error");
   {isRegistration && (
     <label class="form__label">
       Einladungscode
-      <input class="form__control" type="text" name="inviteCode" autocomplete="off"
-        autocapitalize="none" spellcheck="false" required />
+      <input
+        class="form__control"
+        type="text"
+        name="inviteCode"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+      />
     </label>
   )}
   <Button name="action" value={isRegistration ? "register" : "login"}>
     {isRegistration ? "Registrieren" : "Anmelden"}
   </Button>
-  {(isRegistration || isRegistrationEnabled) && <a class="form__switch" href={isRegistration ? "/" : "/register"}>
-    {isRegistration ? "Zur Anmeldung" : "Neues Konto erstellen"}
-  </a>}
+  {(isRegistration || isRegistrationEnabled) && (
+    <a class="form__switch" href={isRegistration ? "/" : "/register"}>
+      {isRegistration ? "Zur Anmeldung" : "Neues Konto erstellen"}
+    </a>
+  )}
 </form>

@@ -14,7 +14,7 @@ const space = glyphs[" "].advance;
 
 function textRun(text: string, isBold = false) {
   let width = 0;
-  const paths = Array.from(text.normalize("NFC").replace(/[\u00a0\u202f]/g, " "), character => {
+  const paths = Array.from(text.normalize("NFC").replace(/[\u00a0\u202f]/g, " "), (character) => {
     const glyph = glyphs[character as keyof typeof glyphs] ?? glyphs["?"];
     const x = width;
     width += glyph.advance;
@@ -34,7 +34,7 @@ function renderLine(runs: Run[], centerY: number, size: number, palette: Palette
   const x = (1200 - lineWidth(runs) * scale) / 2;
   const baseline = centerY + units * scale * 0.34;
   let offset = 0;
-  const content = runs.map(run => {
+  const content = runs.map((run) => {
     const start = offset;
     offset += run.width + space;
     const ink = run.isBold ? palette.emphasis : palette.muted;
@@ -48,12 +48,19 @@ function paymentText(name: string, palette: Palette, amountInCents?: number) {
   const intro = amountInCents
     ? [textRun("Sende"), textRun(formatEuros(amountInCents), true)]
     : [textRun("Zahlung an")];
-  const words = name.trim().split(/\s+/).map(word => textRun(word, true));
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .map((word) => textRun(word, true));
   const recipient = amountInCents ? [textRun("an"), ...words] : [...words, textRun("senden")];
   const sentence = [...intro, ...recipient];
   const firstGroup = amountInCents ? recipient.slice(0, 2) : recipient.slice(0, 1);
-  const widestGroup = Math.max(lineWidth(intro), lineWidth(firstGroup), ...words.map(word => word.width));
-  const size = Math.min(preferredSize, maxWidth * units / widestGroup);
+  const widestGroup = Math.max(
+    lineWidth(intro),
+    lineWidth(firstGroup),
+    ...words.map((word) => word.width),
+  );
+  const size = Math.min(preferredSize, (maxWidth * units) / widestGroup);
   const fits = (runs: Run[]) => lineWidth(runs) * size <= maxWidth * units;
   if (fits(sentence)) return renderLine(sentence, 315, size, palette);
 
@@ -69,10 +76,12 @@ function paymentText(name: string, palette: Palette, amountInCents?: number) {
   }
   lines.push(line);
   const fontSize = Math.min(size, 510 / (lines.length * 1.24));
-  return lines.map((runs, index) => {
-    const centerY = 315 + (index - (lines.length - 1) / 2) * fontSize * 1.24;
-    return renderLine(runs, centerY, fontSize, palette);
-  }).join("");
+  return lines
+    .map((runs, index) => {
+      const centerY = 315 + (index - (lines.length - 1) / 2) * fontSize * 1.24;
+      return renderLine(runs, centerY, fontSize, palette);
+    })
+    .join("");
 }
 
 export const GET: APIRoute = async ({ params }) => {
@@ -96,7 +105,11 @@ export const GET: APIRoute = async ({ params }) => {
     .flatten({ background: palette.primary })
     .composite([
       { input: `${assets}/grain.png`, tile: true },
-      { input: { create: { width: 1200, height: 630, channels: 4, background: "rgba(255,255,255,0.55)" } } },
+      {
+        input: {
+          create: { width: 1200, height: 630, channels: 4, background: "rgba(255,255,255,0.55)" },
+        },
+      },
       { input: Buffer.from(overlay) },
     ])
     .jpeg({ quality: 91 })

@@ -8,7 +8,12 @@ import {
   createPaymentRequest,
   updateRequestStatus,
 } from "../db/payments";
-import { parseSettings, parsePaymentMethods, parseAmountInCents, isPaymentEnabled } from "../lib/payment";
+import {
+  parseSettings,
+  parsePaymentMethods,
+  parseAmountInCents,
+  isPaymentEnabled,
+} from "../lib/payment";
 
 const authEndpoints = new Map([
   ["login", "sign-in/email"],
@@ -18,7 +23,10 @@ const authEndpoints = new Map([
 
 export const POST: APIRoute = async ({ request, redirect, clientAddress }) => {
   if (Number(request.headers.get("content-length")) > 6 * 1024 * 1024)
-    return redirect("/settings?error=" + encodeURIComponent("Das Profilbild darf maximal 5 MB groß sein."), 303);
+    return redirect(
+      "/settings?error=" + encodeURIComponent("Das Profilbild darf maximal 5 MB groß sein."),
+      303,
+    );
   const formData = await request.formData();
   const readField = (key: string) => String(formData.get(key) ?? "");
   const action = readField("action");
@@ -50,10 +58,7 @@ export const POST: APIRoute = async ({ request, redirect, clientAddress }) => {
       }),
     );
     if (!authResponse.ok)
-      return redirectWithError(
-        action === "register" ? "/register" : "/",
-        "auth",
-      );
+      return redirectWithError(action === "register" ? "/register" : "/", "auth");
     const response = redirect(isLogout ? "/" : "/dashboard", 303);
     for (const cookie of authResponse.headers.getSetCookie())
       response.headers.append("Set-Cookie", cookie);

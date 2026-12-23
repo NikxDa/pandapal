@@ -79,10 +79,7 @@ export const paymentProfiles = sqliteTable("payment_profiles", {
   paypalUsername: text().notNull(),
   background: text({ enum: backgrounds }).notNull().default(defaultBackground),
 });
-export type PaymentProfile = Omit<
-  typeof paymentProfiles.$inferSelect,
-  "ownerId"
->;
+export type PaymentProfile = Omit<typeof paymentProfiles.$inferSelect, "ownerId">;
 const requestStatuses = ["open", "paid", "revoked"] as const;
 export const paymentRequests = sqliteTable(
   "payment_requests",

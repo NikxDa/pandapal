@@ -48,11 +48,7 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
     });
     assert.equal(rejectedSignup.status, 403);
   }
-  const post = (
-    cookie: string,
-    action: string,
-    fields: Record<string, string> = {},
-  ) =>
+  const post = (cookie: string, action: string, fields: Record<string, string> = {}) =>
     fetch(origin + "/action", {
       method: "POST",
       headers: { cookie, origin, "sec-fetch-site": "same-origin" },
@@ -60,13 +56,18 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
       body: new URLSearchParams({ action, ...fields }),
     });
   const password = "Example12345!";
-  for (const fields of [{}, { inviteCode: "wrong" }]) {
+  const invalidInvites: Record<string, string>[] = [{}, { inviteCode: "wrong" }];
+  for (const fields of invalidInvites) {
     const rejected = await post("", "register", { email: "a@example.org", password, ...fields });
     assert.equal(rejected.headers.get("location"), "/register?error=invite");
     assert.equal(rejected.headers.getSetCookie().length, 0);
   }
   async function authenticate(email: string, action = "register") {
-    const response = await post("", action, { email, password, ...(action === "register" ? { inviteCode } : {}) });
+    const response = await post("", action, {
+      email,
+      password,
+      ...(action === "register" ? { inviteCode } : {}),
+    });
     assert.equal(response.headers.get("location"), "/dashboard");
     const cookie = response.headers
       .getSetCookie()
@@ -82,11 +83,20 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
     assert.equal((await get(route, ownerCookie)).status, 200);
   }
   const settings = { handle: "nik", themeHue: "180" };
-  assert.equal((await post(ownerCookie, "settings", settings)).headers.get("location"), "/payment-methods");
-  assert.match((await post(otherUserCookie, "settings", settings)).headers.get("location")!, /error/);
+  assert.equal(
+    (await post(ownerCookie, "settings", settings)).headers.get("location"),
+    "/payment-methods",
+  );
+  assert.match(
+    (await post(otherUserCookie, "settings", settings)).headers.get("location")!,
+    /error/,
+  );
   const quickLink = "/@nik/25,50";
   assert.equal((await get(quickLink)).status, 404);
-  assert.equal((await post(ownerCookie, "create", { amount: "20" })).headers.get("location"), "/payment-methods");
+  assert.equal(
+    (await post(ownerCookie, "create", { amount: "20" })).headers.get("location"),
+    "/payment-methods",
+  );
   const setup = {
     paypalUsername: "name",
     iban: "DE89370400440532013000",
@@ -110,13 +120,12 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   ).headers.get("location")!;
   const token = redirectLocation.split("#r-")[1];
   assert.ok(token);
-  assert.match(
-    await (await get("/dashboard", ownerCookie)).text(),
-    new RegExp(token),
-  );
+  assert.match(await (await get("/dashboard", ownerCookie)).text(), new RegExp(token));
   assert.doesNotMatch(await (await get("/dashboard", otherUserCookie)).text(), new RegExp(token));
   assert.equal(
-    (await post(ownerCookie, "settings", { handle: "nik", themeHue: "32" })).headers.get("location"),
+    (await post(ownerCookie, "settings", { handle: "nik", themeHue: "32" })).headers.get(
+      "location",
+    ),
     "/settings?saved=1",
   );
   assert.match(await (await get(quickLink + "?method=bank")).text(), /DE89 3704/);
@@ -160,6 +169,8 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   assert.doesNotMatch(updatedOptions, /value="bank"/);
   assert.doesNotMatch(await (await get(bankPath)).text(), /DE89 3704/);
   assert.equal((await get(paypalPath)).headers.get("location"), "https://paypal.me/newname/25.50");
+  await post(ownerCookie, "payment-methods", { ...setup, ...newMethods });
+  assert.match(await (await get(qrPath)).text(), /GiroCode/);
   await post(ownerCookie, "status", { token, status: "paid" });
   assert.match(await (await get(requestPath)).text(), /Als bezahlt markiert/);
   assert.equal((await get(paypalPath)).status, 200);

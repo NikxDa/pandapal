@@ -18,13 +18,12 @@ export function formatIban(iban: string) {
 }
 
 export function isValidGermanIban(iban: string) {
-  return (
-    /^DE\d{20}$/.test(iban) &&
-    BigInt(iban.slice(4) + "1314" + iban.slice(2, 4)) % 97n === 1n
-  );
+  return /^DE\d{20}$/.test(iban) && BigInt(iban.slice(4) + "1314" + iban.slice(2, 4)) % 97n === 1n;
 }
 export function parseSettings(formData: FormData) {
-  const handle = String(formData.get("handle") ?? "").trim().toLowerCase();
+  const handle = String(formData.get("handle") ?? "")
+    .trim()
+    .toLowerCase();
   if (!/^[a-z0-9_]{3,30}$/.test(handle))
     throw Error("Bitte 3–30 Buchstaben (a–z), Ziffern oder Unterstriche verwenden.");
   const themeHue = Number(formData.get("themeHue") ?? 246);
@@ -37,7 +36,13 @@ export function parseSettings(formData: FormData) {
 }
 
 export function isPaymentEnabled(profile: PaymentProfile) {
-  return Boolean(profile.iban || profile.paypalUsername || profile.wiseTag || profile.revTag || profile.weroContact);
+  return Boolean(
+    profile.iban ||
+    profile.paypalUsername ||
+    profile.wiseTag ||
+    profile.revTag ||
+    profile.weroContact,
+  );
 }
 
 export function parsePaymentMethods(formData: FormData) {
@@ -50,25 +55,27 @@ export function parsePaymentMethods(formData: FormData) {
   const revTag = readField("revTag").replace(/^@/, "");
   const contact = readField("weroContact");
   const isEmail = contact.includes("@");
-  const weroContact = isEmail ? contact : contact.replace(/[\s()-]/g, "").replace(/^00/, "+").replace(/^0/, "+49");
+  const weroContact = isEmail
+    ? contact
+    : contact
+        .replace(/[\s()-]/g, "")
+        .replace(/^00/, "+")
+        .replace(/^0/, "+49");
   if (wiseTag && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,49}$/.test(wiseTag))
     throw Error("Bitte nur den Wisetag eingeben.");
   if (revTag && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,29}$/.test(revTag))
     throw Error("Bitte nur den Revtag eingeben.");
-  if (contact && (isEmail
-    ? contact.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)
-    : !/^\+[1-9]\d{6,14}$/.test(weroContact)))
+  if (
+    contact &&
+    (isEmail
+      ? contact.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)
+      : !/^\+[1-9]\d{6,14}$/.test(weroContact))
+  )
     throw Error("Bitte eine E-Mail-Adresse oder Mobilnummer für Wero eingeben.");
   if (!iban && !paypalUsername && !wiseTag && !revTag && !weroContact)
     throw Error("Bitte mindestens eine Zahlungsart einrichten.");
-  if (iban && !isValidGermanIban(iban))
-    throw Error("Bitte eine gültige deutsche IBAN eingeben.");
-  if (
-    iban &&
-    (!accountHolder ||
-      accountHolder.length > 70 ||
-      /[\p{Cc}]/u.test(accountHolder))
-  )
+  if (iban && !isValidGermanIban(iban)) throw Error("Bitte eine gültige deutsche IBAN eingeben.");
+  if (iban && (!accountHolder || accountHolder.length > 70 || /[\p{Cc}]/u.test(accountHolder)))
     throw Error("Bitte den Kontoinhaber wie bei der Bank angeben.");
   if (bic && (!iban || !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)))
     throw Error("Bitte BIC und IBAN prüfen.");
@@ -86,7 +93,10 @@ export function parsePaymentMethods(formData: FormData) {
 }
 
 export function getPaymentMethods(
-  recipient: Pick<PaymentProfile, "accountHolder" | "iban" | "bic" | "paypalUsername" | "wiseTag" | "revTag" | "weroContact">,
+  recipient: Pick<
+    PaymentProfile,
+    "accountHolder" | "iban" | "bic" | "paypalUsername" | "wiseTag" | "revTag" | "weroContact"
+  >,
   amountInCents: number,
 ) {
   const actions = [];
