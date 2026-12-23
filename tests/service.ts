@@ -116,12 +116,16 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   );
   const redirectLocation = (
     await post(ownerCookie, "create", {
-      amount: "25.50",
-      note: "<script>pizza",
+      amount: "12",
+      note: "Original",
     })
   ).headers.get("location")!;
   const token = redirectLocation.split("#r-")[1];
   assert.ok(token);
+  const edit = await post(ownerCookie, "edit", { token, amount: "25,50", note: "<script>pizza" });
+  assert.equal(edit.headers.get("location"), redirectLocation);
+  await post(otherUserCookie, "edit", { token, amount: "10", note: "Unauthorized" });
+  await post(ownerCookie, "edit", { token, amount: "0", note: "Invalid" });
   assert.match(await (await get("/dashboard", ownerCookie)).text(), new RegExp(token));
   assert.doesNotMatch(await (await get("/dashboard", otherUserCookie)).text(), new RegExp(token));
   assert.equal(
@@ -186,7 +190,30 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   assert.equal((await get(paypalPath)).headers.get("location"), "https://paypal.me/newname/25.50");
   await post(ownerCookie, "payment-methods", { ...setup, ...newMethods });
   assert.match(await (await get(qrPath)).text(), /GiroCode/);
+  async function assertMenuEdit(status: string) {
+    const edited = await post(ownerCookie, "edit", { token, amount: "42", note: status });
+    assert.equal(edited.headers.get("location"), redirectLocation);
+    const dashboard = await (await get("/dashboard", ownerCookie)).text();
+    const menu = dashboard.match(/<form[^>]*class="request-menu"[^>]*>(.*?)<\/form>/s)?.[1];
+    assert.ok(menu);
+    assert.equal(
+      dashboard.split("</table>")[0].match(/<button[^>]*popovertarget="edit-request"/g)?.length,
+      1,
+    );
+    assert.match(menu, /popovertarget="edit-request"/);
+    assert.match(menu, /data-amount="42,00"/);
+    assert.ok(menu.includes('data-note="' + status + '"'));
+    assert.ok(dashboard.includes("badge--" + status));
+  }
+  await fetch(origin + requestPath, {
+    method: "POST",
+    headers: { origin, "sec-fetch-site": "same-origin" },
+    body: new URLSearchParams({ action: "report" }),
+    redirect: "manual",
+  });
+  await assertMenuEdit("reported");
   await post(ownerCookie, "status", { token, status: "paid" });
+  await assertMenuEdit("paid");
   assert.match(await (await get(requestPath)).text(), /Als bezahlt markiert/);
   assert.equal((await get(paypalPath)).status, 200);
   assert.doesNotMatch(await (await get(requestPath)).text(), /Als bezahlt markieren/);
@@ -194,6 +221,7 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   await post(ownerCookie, "status", { token, status: "open" });
   assert.match(await (await get(qrPath)).text(), /GiroCode/);
   await post(ownerCookie, "status", { token, status: "revoked" });
+  await assertMenuEdit("revoked");
   assert.equal((await get(requestPath)).status, 404);
   const rename = async (handle: string, confirmedHandle = "") =>
     (await post(ownerCookie, "settings", { handle, confirmedHandle })).headers.get("location")!;

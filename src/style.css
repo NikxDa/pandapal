@@ -604,8 +604,17 @@ textarea.form__control {
   &:hover {
     background: var(--color-hover);
   }
-  &:target {
-    background: var(--color-selected);
+  @media (prefers-reduced-motion: no-preference) {
+    &:target {
+      animation: request-highlight 1.5s ease-out;
+    }
+  }
+}
+
+@keyframes request-highlight {
+  0%,
+  25% {
+    background-color: var(--color-selected);
   }
 }
 
