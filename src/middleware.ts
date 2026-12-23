@@ -9,6 +9,6 @@ export const onRequest = defineMiddleware(async ({ request }, next) => {
   // Keep the Origin header on same-site form POSTs without leaking payment URLs externally.
   response.headers.set("Referrer-Policy", "same-origin");
   response.headers.set("X-Robots-Tag", "noindex, nofollow, noimageindex");
-  response.headers.set("X-Frame-Options", "DENY");
+  if (!response.headers.has("X-Frame-Options")) response.headers.set("X-Frame-Options", "DENY");
   return response;
 });

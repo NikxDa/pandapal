@@ -139,6 +139,15 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   await post(ownerCookie, "settings", { handle: "nik" });
   assert.doesNotMatch(await (await get("/settings", ownerCookie)).text(), enabledSwitch);
   assert.equal((await get(quickLink)).status, 404);
+  assert.match(
+    await (await get("/settings", ownerCookie)).text(),
+    /<iframe src="\/settings\/preview"/,
+  );
+  assert.equal((await get("/settings/preview")).status, 401);
+  const preview = await get("/settings/preview", ownerCookie);
+  assert.equal(preview.status, 200);
+  assert.equal(preview.headers.get("x-frame-options"), "SAMEORIGIN");
+  assert.match(await preview.text(), /checkout__card" inert/);
   assert.match(await (await get(requestPath + "?method=bank")).text(), /DE89 3704/);
   await post(ownerCookie, "settings", { ...settings, themeHue: "32" });
   assert.match(await (await get(quickLink)).text(), /--theme-hue:\s*32/);

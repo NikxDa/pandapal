@@ -3,7 +3,7 @@ import ProfileAvatar from "../components/ProfileAvatar.astro";
 import Admin from "../layouts/Admin.astro";
 import Button from "../components/Button.astro";
 import Icon from "../components/Icon.astro";
-import { auth, siteOrigin } from "../lib/auth";
+import { auth } from "../lib/auth";
 import { getOwnerProfile, remainingHandleChanges } from "../db/payments";
 import { isPaymentEnabled, maxHandleChanges } from "../lib/payment";
 
@@ -16,7 +16,7 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
 
 <Admin title="Einstellungen">
   <form action="/action" method="post" enctype="multipart/form-data" class="editor">
-    <section class="editor__section">
+    <section class="editor__section profile-section">
       <h2>Profil</h2>
       <div class="profile-photo">
         <ProfileAvatar profile={profile} size={56} />
@@ -98,12 +98,7 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
       </label>
     </section>
     <section class="editor__section">
-      <div class="editor__heading">
-        <h2>Zahlungsseite</h2>
-        {isSetupComplete && !profile.requestsOnly && (
-          <a href={siteOrigin + "/@" + profile.handle + "/25,50"}>Vorschau</a>
-        )}
-      </div>
+      <h2>Zahlungsseite</h2>
       <label class="form__label">
         Farbton
         <input
@@ -116,6 +111,14 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
           value={profile?.themeHue ?? 246}
         />
       </label>
+      {isSetupComplete && (
+        <aside class="live-preview">
+          <h3 class="form__label" style="margin: 0">
+            Vorschau
+          </h3>
+          <iframe src="/settings/preview" title="Vorschau der Zahlungsseite"></iframe>
+        </aside>
+      )}
     </section>
     <div class="editor__actions">
       <input type="hidden" name="action" value="settings" />
@@ -157,6 +160,7 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
 </Admin>
 
 <script>
+  import { buttonInk } from "../lib/theme";
   const dialog = document.querySelector<HTMLDialogElement>("#rename");
   const handle = document.querySelector<HTMLInputElement>('input[name="handle"]');
   if (dialog && handle) {
@@ -172,14 +176,47 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
   }
 
   const slider = document.querySelector<HTMLInputElement>(".theme-hue");
+  const frame = document.querySelector<HTMLIFrameElement>(".live-preview iframe");
   if (slider) {
-    const previewHue = () => slider.style.setProperty("--theme-hue", slider.value);
+    const previewHue = () => {
+      slider.style.setProperty("--theme-hue", slider.value);
+      const style = frame?.contentDocument?.body?.style;
+      style?.setProperty("--theme-hue", slider.value);
+      style?.setProperty("--button-ink", buttonInk(slider.valueAsNumber));
+    };
     slider.addEventListener("input", previewHue);
+    frame?.addEventListener("load", previewHue);
     previewHue();
+  }
+
+  if (frame) {
+    const resize = new ResizeObserver(([entry]) => {
+      const { height, top } = entry.target.getBoundingClientRect();
+      frame.style.height = Math.ceil(height + 2 * top) + "px";
+    });
+    const observeCard = () => {
+      const card = frame.contentDocument?.querySelector(".checkout__card");
+      resize.disconnect();
+      if (card) resize.observe(card);
+    };
+    frame.addEventListener("load", observeCard);
+    observeCard();
   }
 </script>
 
 <style>
+  .live-preview {
+    min-width: 0;
+    display: grid;
+    gap: var(--space-4);
+  }
+  .live-preview iframe {
+    width: 100%;
+    height: 28rem;
+    border: 0;
+    outline: var(--divider);
+    border-radius: var(--radius-card);
+  }
   #rename {
     margin: auto;
   }
@@ -207,6 +244,9 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
     color: white;
   }
 
+  .profile-section {
+    gap: var(--space-6);
+  }
   .profile-photo {
     display: flex;
     align-items: center;

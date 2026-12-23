@@ -9,12 +9,14 @@ import "../backgrounds.css";
 
 interface Props {
   profile: PaymentProfile;
+  preview?: boolean;
   requestToken?: string;
   amountInCents?: number;
 }
 
-const isSignedIn = Boolean(await auth.api.getSession({ headers: Astro.request.headers }));
-const { profile, requestToken, amountInCents } = Astro.props;
+const { preview, profile, requestToken, amountInCents } = Astro.props;
+const showDashboardLink =
+  !preview && Boolean(await auth.api.getSession({ headers: Astro.request.headers }));
 const { themeHue } = profile;
 const title = `${amountInCents ? formatEuros(amountInCents) : "Zahlung"} an ${getRecipientName(profile)} senden`;
 const previewKey = requestToken
@@ -32,7 +34,7 @@ const previewImage = `${siteOrigin}/preview/${previewKey}.jpg?hue=${themeHue}`;
     <meta name="format-detection" content="telephone=no" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href="/backgrounds/wash-mask.webp" as="image" type="image/webp" />
-    <title>{title}</title>
+    <title>{preview ? "Vorschau – " + title : title}</title>
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="de_DE" />
     <meta property="og:title" content={title} />
@@ -60,10 +62,10 @@ const previewImage = `${siteOrigin}/preview/${previewKey}.jpg?hue=${themeHue}`;
       aria-hidden="true"
     ></div>
     <div class="checkout__content">
-      <main class="checkout__card">
+      <main class="checkout__card" inert={preview}>
         <slot />
       </main>
-      {isSignedIn && (
+      {showDashboardLink && (
         <footer class="checkout__footer">
           <a href="/dashboard" data-astro-reload>
             Zur Übersicht
