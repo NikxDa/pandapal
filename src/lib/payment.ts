@@ -20,6 +20,8 @@ export function formatIban(iban: string) {
 export function isValidGermanIban(iban: string) {
   return /^DE\d{20}$/.test(iban) && BigInt(iban.slice(4) + "1314" + iban.slice(2, 4)) % 97n === 1n;
 }
+export const maxHandleChanges = 5;
+
 export function parseSettings(formData: FormData) {
   const handle = String(formData.get("handle") ?? "")
     .trim()

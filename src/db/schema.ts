@@ -80,6 +80,14 @@ export const paymentProfiles = sqliteTable("payment_profiles", {
   background: text({ enum: backgrounds }).notNull().default(defaultBackground),
 });
 export type PaymentProfile = Omit<typeof paymentProfiles.$inferSelect, "ownerId">;
+export const previousHandles = sqliteTable(
+  "previous_handles",
+  {
+    handle: text().primaryKey(),
+    ownerId: text().references(() => paymentProfiles.ownerId, { onDelete: "set null" }),
+  },
+  (table) => [index("previous_handles_by_owner").on(table.ownerId)],
+);
 const requestStatuses = ["open", "paid", "revoked"] as const;
 export const paymentRequests = sqliteTable(
   "payment_requests",

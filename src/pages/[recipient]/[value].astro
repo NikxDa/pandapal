@@ -27,6 +27,8 @@ const profile = paymentRequest
     ? getPublicProfile(recipient.slice(1))
     : undefined;
 const amountInCents = paymentRequest?.amountInCents ?? parseAmountInCents(value);
+if (profile && amountInCents && recipient.startsWith("@") && recipient !== "@" + profile.handle)
+  return Astro.redirect("/@" + profile.handle + "/" + value + Astro.url.search, 307);
 if (
   !profile ||
   !isPaymentEnabled(profile) ||

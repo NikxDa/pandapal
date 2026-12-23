@@ -1,8 +1,14 @@
-import { isPaymentEnabled } from "../lib/payment";
+import { isPaymentEnabled, maxHandleChanges } from "../lib/payment";
 import { randomBytes } from "node:crypto";
-import { and, desc, eq, getTableColumns, isNull, ne } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, isNull, ne } from "drizzle-orm";
 import { database } from "./index";
-import { paymentProfiles, paymentRequests, statusHistory, type PaymentProfile } from "./schema";
+import {
+  paymentProfiles,
+  paymentRequests,
+  previousHandles,
+  statusHistory,
+  type PaymentProfile,
+} from "./schema";
 
 const { ownerId: ownerColumn, ...publicProfileColumns } = getTableColumns(paymentProfiles);
 
@@ -14,11 +20,32 @@ export function getOwnerProfile(ownerId: string) {
     .get();
 }
 export function getPublicProfile(handle: string) {
-  return database
+  const current = database
     .select(publicProfileColumns)
     .from(paymentProfiles)
     .where(eq(paymentProfiles.handle, handle))
     .get();
+  return (
+    current ??
+    database
+      .select(publicProfileColumns)
+      .from(previousHandles)
+      .innerJoin(paymentProfiles, eq(previousHandles.ownerId, ownerColumn))
+      .where(eq(previousHandles.handle, handle))
+      .get()
+  );
+}
+
+export function remainingHandleChanges(
+  ownerId: string,
+  db: Pick<typeof database, "select"> = database,
+) {
+  const used = db
+    .select({ total: count() })
+    .from(previousHandles)
+    .where(eq(previousHandles.ownerId, ownerId))
+    .get()!;
+  return Math.max(0, maxHandleChanges - used.total);
 }
 
 export function saveSettings(
@@ -26,34 +53,55 @@ export function saveSettings(
   settings: Pick<PaymentProfile, "handle" | "themeHue" | "displayName"> & {
     avatar?: string | null;
   },
+  confirmedHandle: string,
 ) {
-  return database.transaction((transaction) => {
-    const existing = transaction
-      .select({ handle: paymentProfiles.handle })
-      .from(paymentProfiles)
-      .where(eq(ownerColumn, ownerId))
-      .get();
-    if (existing) {
-      if (existing.handle !== settings.handle) return false;
-      transaction
-        .update(paymentProfiles)
-        .set({
-          themeHue: settings.themeHue,
-          displayName: settings.displayName,
-          avatar: settings.avatar,
-        })
+  return database.transaction(
+    (transaction) => {
+      const existing = transaction
+        .select({ handle: paymentProfiles.handle })
+        .from(paymentProfiles)
         .where(eq(ownerColumn, ownerId))
-        .run();
-      return true;
-    }
-    return (
-      transaction
-        .insert(paymentProfiles)
-        .values({ ownerId, ...settings, accountHolder: "", iban: "", bic: "", paypalUsername: "" })
-        .onConflictDoNothing()
-        .run().changes === 1
-    );
-  });
+        .get();
+      if (existing?.handle !== settings.handle) {
+        if (existing) {
+          if (confirmedHandle !== existing.handle)
+            return "Bitte bestätige die Änderung deines Benutzernamens.";
+          if (remainingHandleChanges(ownerId, transaction) <= 0)
+            return `Du hast alle ${maxHandleChanges} Änderungen deines Benutzernamens genutzt.`;
+        }
+        const taken = transaction
+          .select({ handle: paymentProfiles.handle })
+          .from(paymentProfiles)
+          .where(eq(paymentProfiles.handle, settings.handle))
+          .get();
+        const blocked = transaction
+          .select({ handle: previousHandles.handle })
+          .from(previousHandles)
+          .where(eq(previousHandles.handle, settings.handle))
+          .get();
+        if (taken || blocked) return "Dieser Benutzername ist bereits vergeben oder gesperrt.";
+        if (existing) {
+          transaction.insert(previousHandles).values({ ownerId, handle: existing.handle }).run();
+        }
+      }
+      if (existing) {
+        transaction.update(paymentProfiles).set(settings).where(eq(ownerColumn, ownerId)).run();
+      } else {
+        transaction
+          .insert(paymentProfiles)
+          .values({
+            ownerId,
+            ...settings,
+            accountHolder: "",
+            iban: "",
+            bic: "",
+            paypalUsername: "",
+          })
+          .run();
+      }
+    },
+    { behavior: "immediate" },
+  );
 }
 
 export function savePaymentMethods(

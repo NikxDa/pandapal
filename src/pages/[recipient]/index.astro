@@ -8,6 +8,8 @@ import { formatDecimal, isPaymentEnabled, parseAmountInCents } from "../../lib/p
 
 const { recipient = "" } = Astro.params;
 const profile = recipient.startsWith("@") ? getPublicProfile(recipient.slice(1)) : undefined;
+if (profile && recipient.startsWith("@") && recipient !== "@" + profile.handle)
+  return Astro.redirect("/@" + profile.handle + Astro.url.search, 307);
 if (!profile || !isPaymentEnabled(profile))
   return new Response("Dieser Link ist nicht verfügbar.", { status: 404 });
 
