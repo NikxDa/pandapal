@@ -102,6 +102,18 @@ export function createPaymentRequest(ownerId: string, amountInCents: number, not
     .run();
   return token;
 }
+export function editPaymentRequest(
+  ownerId: string,
+  token: string,
+  amountInCents: number,
+  note: string,
+) {
+  return database
+    .update(paymentRequests)
+    .set({ amountInCents, note })
+    .where(and(eq(paymentRequests.ownerId, ownerId), eq(paymentRequests.token, token)))
+    .run().changes;
+}
 export function reportPayment(token: string) {
   const paymentReportId = randomBytes(24).toString("base64url");
   const result = database

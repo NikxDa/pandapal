@@ -4,7 +4,7 @@ import Button from "../components/Button.astro";
 import Icon from "../components/Icon.astro";
 import { auth, siteOrigin } from "../lib/auth";
 import { getOwnerProfile, listPaymentRequests } from "../db/payments";
-import { formatEuros, isPaymentEnabled } from "../lib/payment";
+import { formatDecimal, formatEuros, isPaymentEnabled } from "../lib/payment";
 
 const session = await auth.api.getSession({ headers: Astro.request.headers });
 if (!session) return Astro.redirect("/");
@@ -98,8 +98,8 @@ const dateFormatter = new Intl.DateTimeFormat("de-DE", {
                   </td>
                   <td class="ledger__amount">{formatEuros(request.amountInCents)}</td>
                   <td class="ledger__controls">
-                    {!isRevoked && (
-                      <div class="ledger__actions">
+                    <div class="ledger__actions">
+                      {!isRevoked && (
                         <button
                           hidden
                           class="icon-button ledger__copy"
@@ -110,52 +110,66 @@ const dateFormatter = new Intl.DateTimeFormat("de-DE", {
                           <Icon name="link" size={16} />
                           <span aria-live="polite"></span>
                         </button>
+                      )}
+                      <button
+                        class="icon-button"
+                        popovertarget={"manage-" + request.token}
+                        aria-label={"Anfrage " + requestId + " verwalten"}
+                        title="Anfrage verwalten"
+                      >
+                        <Icon name="more" />
+                      </button>
+                      <form
+                        id={"manage-" + request.token}
+                        class="request-menu"
+                        popover="auto"
+                        action="/action"
+                        method="post"
+                        aria-label="Anfrage verwalten"
+                      >
                         <button
-                          class="icon-button"
-                          popovertarget={"manage-" + request.token}
-                          aria-label={"Anfrage " + requestId + " verwalten"}
-                          title="Anfrage verwalten"
+                          type="button"
+                          class="request-menu__item"
+                          popovertarget="edit-request"
+                          data-token={request.token}
+                          data-amount={formatDecimal(request.amountInCents)}
+                          data-note={request.note}
                         >
-                          <Icon name="more" />
+                          <Icon name="edit" size={16} /> Bearbeiten
                         </button>
-                        <form
-                          id={"manage-" + request.token}
-                          class="request-menu"
-                          popover="auto"
-                          action="/action"
-                          method="post"
-                          aria-label="Anfrage verwalten"
-                        >
-                          <input type="hidden" name="action" value="status" />
-                          <input type="hidden" name="token" value={request.token} />
-                          <button
-                            class="request-menu__item"
-                            name="status"
-                            value={isOpen ? "paid" : "open"}
-                          >
-                            <Icon name={isOpen ? "paid" : "open"} size={16} />
-                            {request.paymentReportId
-                              ? "Zahlungseingang bestätigen"
-                              : isOpen
-                                ? "Als bezahlt markieren"
-                                : "Wieder öffnen"}
-                          </button>
-                          {request.paymentReportId && (
-                            <button class="request-menu__item" name="status" value="dismiss">
-                              <Icon name="open" size={16} /> Meldung zurücksetzen
+                        {!isRevoked && (
+                          <>
+                            <input type="hidden" name="action" value="status" />
+                            <input type="hidden" name="token" value={request.token} />
+                            <button
+                              class="request-menu__item"
+                              name="status"
+                              value={isOpen ? "paid" : "open"}
+                            >
+                              <Icon name={isOpen ? "paid" : "open"} size={16} />
+                              {request.paymentReportId
+                                ? "Zahlungseingang bestätigen"
+                                : isOpen
+                                  ? "Als bezahlt markieren"
+                                  : "Wieder öffnen"}
                             </button>
-                          )}
-                          <details class="request-menu__revoke">
-                            <summary class="request-menu__item">
-                              <Icon name="close" size={16} /> Anfrage widerrufen
-                            </summary>
-                            <button class="request-menu__item" name="status" value="revoked">
-                              Link dauerhaft sperren
-                            </button>
-                          </details>
-                        </form>
-                      </div>
-                    )}
+                            {request.paymentReportId && (
+                              <button class="request-menu__item" name="status" value="dismiss">
+                                <Icon name="open" size={16} /> Meldung zurücksetzen
+                              </button>
+                            )}
+                            <details class="request-menu__revoke">
+                              <summary class="request-menu__item">
+                                <Icon name="close" size={16} /> Anfrage widerrufen
+                              </summary>
+                              <button class="request-menu__item" name="status" value="revoked">
+                                Link dauerhaft sperren
+                              </button>
+                            </details>
+                          </>
+                        )}
+                      </form>
+                    </div>
                   </td>
                 </tr>
               );
@@ -173,49 +187,74 @@ const dateFormatter = new Intl.DateTimeFormat("de-DE", {
           </span>
         </footer>
       )}
-      <section id="new-request" popover="auto" class="panel popup" aria-label="Neue Anfrage">
-        <div class="panel__heading">
-          <h2>Neue Anfrage</h2>
-          <button
-            class="icon-button"
-            popovertarget="new-request"
-            popovertargetaction="hide"
-            aria-label="Schließen"
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        <form action="/action" method="post" class="form">
-          <label class="form__label">
-            Betrag in Euro
-            <input
-              class="form__control"
-              name="amount"
-              inputmode="decimal"
-              placeholder="25,50"
-              pattern="[0-9]{1,9}([,.][0-9]{1,2})?"
-              required
-              autofocus
-            />
-          </label>
-          <label class="form__label">
-            Nachricht <span class="form__optional">optional</span>
-            <textarea
-              class="form__control"
-              name="note"
-              maxlength="280"
-              placeholder="Pizza am Freitag"
-            ></textarea>
-            <small>Für alle mit dem Link sichtbar.</small>
-          </label>
-          <Button name="action" value="create">Link erstellen</Button>
-        </form>
-      </section>
+      {[false, true].map((editing) => {
+        const id = editing ? "edit-request" : "new-request";
+        const title = editing ? "Anfrage bearbeiten" : "Neue Anfrage";
+        return (
+          <section id={id} popover="auto" class="panel popup" aria-label={title}>
+            <div class="panel__heading">
+              <h2>{title}</h2>
+              <button
+                class="icon-button"
+                popovertarget={id}
+                popovertargetaction="hide"
+                aria-label="Schließen"
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+            <form action="/action" method="post" class="form">
+              {editing && <input type="hidden" name="token" />}
+              <label class="form__label">
+                Betrag in Euro
+                <input
+                  class="form__control"
+                  name="amount"
+                  inputmode="decimal"
+                  placeholder="25,50"
+                  pattern="[0-9]{1,9}([,.][0-9]{1,2})?"
+                  required
+                  autofocus
+                />
+              </label>
+              <label class="form__label">
+                Nachricht <span class="form__optional">optional</span>
+                <textarea
+                  class="form__control"
+                  name="note"
+                  maxlength="280"
+                  placeholder="Pizza am Freitag"
+                ></textarea>
+                <small>Für alle mit dem Link sichtbar.</small>
+              </label>
+              <Button name="action" value={editing ? "edit" : "create"}>
+                {editing ? "Speichern" : "Link erstellen"}
+              </Button>
+            </form>
+          </section>
+        );
+      })}
     </>
   )}
 </Admin>
 
 <script>
+  const editor = document.querySelector<HTMLFormElement>("#edit-request form");
+  if (editor) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>(
+      '.request-menu [popovertarget="edit-request"]',
+    )) {
+      button.addEventListener("click", () => {
+        button.closest("form")?.hidePopover();
+        for (const field of ["token", "amount", "note"]) {
+          const control = editor.elements.namedItem(field);
+          if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)
+            control.value = button.dataset[field] ?? "";
+        }
+      });
+    }
+  }
+
   for (const menu of document.querySelectorAll<HTMLFormElement>(".request-menu")) {
     const trigger = menu.previousElementSibling;
     if (!(trigger instanceof HTMLButtonElement)) continue;
