@@ -17,7 +17,7 @@ const profile = getOwnerProfile(session.user.id);
       <a href="/settings">Profil einrichten</a>
     </section>
   ) : (
-    <form action="/action" method="post" class="editor">
+    <form action="/action" method="post" class="editor" autocomplete="off">
       <section class="editor__section">
         <div class="editor__heading">
           <h2>Banküberweisung</h2>
@@ -27,6 +27,7 @@ const profile = getOwnerProfile(session.user.id);
           Kontoinhaber
           <input
             class="form__control"
+            autocomplete="off"
             name="accountHolder"
             maxlength="70"
             value={profile.accountHolder}
@@ -38,6 +39,7 @@ const profile = getOwnerProfile(session.user.id);
             Deutsche IBAN
             <input
               class="form__control"
+              autocomplete="off"
               name="iban"
               placeholder="DE…"
               value={formatIban(profile.iban)}
@@ -45,7 +47,13 @@ const profile = getOwnerProfile(session.user.id);
           </label>
           <label class="form__label">
             BIC <span class="form__optional">optional</span>
-            <input class="form__control" name="bic" maxlength="11" value={profile.bic} />
+            <input
+              class="form__control"
+              autocomplete="off"
+              name="bic"
+              maxlength="11"
+              value={profile.bic}
+            />
           </label>
         </div>
       </section>
@@ -60,6 +68,7 @@ const profile = getOwnerProfile(session.user.id);
             <span class="input-group__prefix">paypal.me/</span>
             <input
               class="form__control"
+              autocomplete="off"
               name="paypalUsername"
               maxlength="20"
               value={profile.paypalUsername}
@@ -85,6 +94,7 @@ const profile = getOwnerProfile(session.user.id);
               <span class="input-group__prefix">@</span>
               <input
                 class="form__control"
+                autocomplete="off"
                 name={field}
                 maxlength={length}
                 value={profile[field]}
@@ -103,6 +113,7 @@ const profile = getOwnerProfile(session.user.id);
           Mobilnummer oder E-Mail
           <input
             class="form__control"
+            autocomplete="off"
             name="weroContact"
             maxlength="254"
             value={profile.weroContact}
@@ -111,9 +122,107 @@ const profile = getOwnerProfile(session.user.id);
           <small>Dein Wero-Kontakt ist für alle mit dem Zahlungslink sichtbar.</small>
         </label>
       </section>
+      <input type="hidden" name="action" value="payment-methods" />
       <div class="editor__actions">
-        <Button name="action" value="payment-methods">Zahlungsarten speichern</Button>
+        <Button
+          type="button"
+          commandfor="confirm-payment"
+          command="show-modal"
+          aria-haspopup="dialog"
+        >Zahlungsarten speichern</Button>
       </div>
+      <dialog
+        id="confirm-payment"
+        aria-labelledby="confirm-title"
+        aria-describedby="confirm-description"
+      >
+        <h2 id="confirm-title">Änderungen bestätigen</h2>
+        <p id="confirm-description">Gib dein Passwort ein, um deine Zahlungsarten zu speichern.</p>
+        <label class="form__label">
+          Aktuelles Passwort
+          <input
+            class="form__control"
+            autocomplete="current-password"
+            type="password"
+            name="password"
+            placeholder="••••••••"
+            disabled
+            required
+          />
+        </label>
+        <div class="confirm-actions">
+          <Button
+            type="button"
+            variant="secondary"
+            commandfor="confirm-payment"
+            command="close"
+          >Abbrechen</Button>
+          <Button type="submit">Speichern</Button>
+        </div>
+      </dialog>
     </form>
   )}
 </Admin>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("#confirm-payment");
+  if (dialog) {
+    const form = dialog.closest("form")!;
+    const password = dialog.querySelector("input")!;
+    const paymentFields = form.querySelectorAll<HTMLInputElement>(".editor__section input");
+    dialog.addEventListener("beforetoggle", (event) => {
+      const opening = event.newState === "open";
+      if (opening && !form.reportValidity()) return event.preventDefault();
+      paymentFields.forEach((field) => (field.readOnly = opening));
+      password.disabled = !opening;
+      if (!opening) password.value = "";
+    });
+    // Enter in a payment field should open confirmation too.
+    form.addEventListener("submit", (event) => {
+      if (dialog.open) return;
+      event.preventDefault();
+      dialog.showModal();
+    });
+  }
+</script>
+
+<style>
+  dialog {
+    position: fixed;
+    inline-size: min(26rem, 100%);
+    margin: auto;
+    padding: var(--page-gutter);
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+
+    max-inline-size: calc(100% - 2rem);
+    box-shadow:
+      0 24px 72px rgb(15 27 64 / 24%),
+      0 4px 12px rgb(15 27 64 / 8%);
+  }
+
+  dialog::backdrop {
+    background: rgb(12 25 52 / 45%);
+    backdrop-filter: blur(4px);
+  }
+
+  h2#confirm-title {
+    font-size: 1.25rem;
+    letter-spacing: -0.035em;
+  }
+
+  p {
+    margin-block: var(--space-2) var(--space-5);
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .confirm-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--space-3);
+    margin-block-start: var(--space-6);
+  }
+</style>

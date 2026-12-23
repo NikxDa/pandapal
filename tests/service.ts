@@ -98,6 +98,7 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
     "/payment-methods",
   );
   const setup = {
+    password,
     paypalUsername: "name",
     iban: "DE89370400440532013000",
     accountHolder: "Jörg Müller",
@@ -157,7 +158,20 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   assert.match(qrPage, /data:image\/png/);
   assert.doesNotMatch(qrPage, /transfer__fields/);
   assert.match(html, /&lt;script/);
-  const newMethods = { paypalUsername: "newname", revTag: "nik", weroContact: "nik@example.org" };
+  const replacement = { paypalUsername: "newname" };
+  const anonymousSave = await post("", "payment-methods", { ...replacement, password });
+  assert.equal(anonymousSave.headers.get("location"), "/");
+  for (const fields of [replacement, { ...replacement, password: "incorrect-password" }]) {
+    const rejected = await post(ownerCookie, "payment-methods", fields);
+    assert.match(rejected.headers.get("location")!, /^\/payment-methods\?error=/);
+    assert.match(await (await get("/payment-methods", ownerCookie)).text(), /DE89 3704/);
+  }
+  const newMethods = {
+    password,
+    paypalUsername: "newname",
+    revTag: "nik",
+    weroContact: "nik@example.org",
+  };
   assert.equal(
     (await post(ownerCookie, "payment-methods", newMethods)).headers.get("location"),
     "/payment-methods?saved=1",

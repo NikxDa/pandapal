@@ -90,6 +90,16 @@ export const POST: APIRoute = async ({ request, redirect, clientAddress }) => {
     } catch (error) {
       return redirectWithError("/payment-methods", (error as Error).message);
     }
+    const password = readField("password");
+    const verification =
+      password &&
+      (await auth.api.verifyPassword({
+        headers: request.headers,
+        body: { password },
+        asResponse: true,
+      }));
+    if (!verification || !verification.ok)
+      return redirectWithError("/payment-methods", "Bitte bestätige dein aktuelles Passwort.");
     savePaymentMethods(ownerId, methods);
     return redirect(isConfigured ? "/payment-methods?saved=1" : "/dashboard", 303);
   } else if (action === "create") {
