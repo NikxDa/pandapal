@@ -34,7 +34,7 @@ export function parseSettings(formData: FormData) {
   const displayName = String(formData.get("displayName") ?? "").trim();
   if (displayName.length > 70 || /[\p{Cc}]/u.test(displayName))
     throw Error("Bitte einen Anzeigenamen mit maximal 70 Zeichen eingeben.");
-  return { handle, themeHue, displayName };
+  return { handle, themeHue, displayName, requestsOnly: !formData.has("publicLink") };
 }
 
 export function isPaymentEnabled(profile: PaymentProfile) {

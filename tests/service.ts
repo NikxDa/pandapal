@@ -83,7 +83,9 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
     assert.equal((await get(route)).headers.get("location"), "/");
     assert.equal((await get(route, ownerCookie)).status, 200);
   }
-  const settings = { handle: "nik", themeHue: "180" };
+  const enabledSwitch = /role="switch"[^>]*checked/;
+  assert.match(await (await get("/settings", ownerCookie)).text(), enabledSwitch);
+  const settings = { handle: "nik", themeHue: "180", publicLink: "on" };
   assert.equal(
     (await post(ownerCookie, "settings", settings)).headers.get("location"),
     "/payment-methods",
@@ -129,13 +131,16 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   assert.match(await (await get("/dashboard", ownerCookie)).text(), new RegExp(token));
   assert.doesNotMatch(await (await get("/dashboard", otherUserCookie)).text(), new RegExp(token));
   assert.equal(
-    (await post(ownerCookie, "settings", { handle: "nik", themeHue: "32" })).headers.get(
-      "location",
-    ),
+    (await post(ownerCookie, "settings", { ...settings, themeHue: "32" })).headers.get("location"),
     "/settings?saved=1",
   );
   assert.match(await (await get(quickLink + "?method=bank")).text(), /DE89 3704/);
   const requestPath = "/r/" + token;
+  await post(ownerCookie, "settings", { handle: "nik" });
+  assert.doesNotMatch(await (await get("/settings", ownerCookie)).text(), enabledSwitch);
+  assert.equal((await get(quickLink)).status, 404);
+  assert.match(await (await get(requestPath + "?method=bank")).text(), /DE89 3704/);
+  await post(ownerCookie, "settings", { ...settings, themeHue: "32" });
   assert.match(await (await get(quickLink)).text(), /--theme-hue:\s*32/);
   assert.doesNotMatch(await (await get(quickLink)).text(), /Als bezahlt markieren/);
   await post(otherUserCookie, "status", { token, status: "paid" });
@@ -224,7 +229,9 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
   await assertMenuEdit("revoked");
   assert.equal((await get(requestPath)).status, 404);
   const rename = async (handle: string, confirmedHandle = "") =>
-    (await post(ownerCookie, "settings", { handle, confirmedHandle })).headers.get("location")!;
+    (
+      await post(ownerCookie, "settings", { handle, confirmedHandle, publicLink: "on" })
+    ).headers.get("location")!;
   const saved = "/settings?saved=1";
   const rejected = /^\/settings\?error=/;
   assert.match(await (await get("/settings", ownerCookie)).text(), /<dialog id="rename"/);
@@ -260,6 +267,23 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
       assert.equal(redirect.headers.get("location"), "/@" + current + suffix);
     }
   }
+  assert.equal((await get("/@" + current)).status, 200);
+  await post(ownerCookie, "settings", { handle: current });
+  for (const handle of [current, ...previous]) {
+    for (const path of [
+      "/@" + handle,
+      "/@" + handle + "/12?method=paypal",
+      "/preview/" + handle + ".jpg",
+    ]) {
+      assert.equal((await get(path)).status, 404);
+    }
+  }
+  assert.doesNotMatch(await (await get("/dashboard", ownerCookie)).text(), /Schnelllink kopieren/);
+  const created = await post(ownerCookie, "create", { amount: "12" });
+  const newToken = created.headers.get("location")!.split("#r-")[1];
+  assert.ok(newToken);
+  assert.equal((await get("/r/" + newToken)).status, 200);
+  assert.equal(await rename(current), saved);
   assert.equal((await get("/@" + current)).status, 200);
   await post(ownerCookie, "logout");
   assert.equal((await get("/dashboard", ownerCookie)).status, 302);

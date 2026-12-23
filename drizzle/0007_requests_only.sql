@@ -1,0 +1,1 @@
+ALTER TABLE `payment_profiles` ADD `requestsOnly` integer DEFAULT false NOT NULL;

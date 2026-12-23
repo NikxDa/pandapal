@@ -25,15 +25,15 @@ export function getPublicProfile(handle: string) {
     .from(paymentProfiles)
     .where(eq(paymentProfiles.handle, handle))
     .get();
-  return (
+  const profile =
     current ??
     database
       .select(publicProfileColumns)
       .from(previousHandles)
       .innerJoin(paymentProfiles, eq(previousHandles.ownerId, ownerColumn))
       .where(eq(previousHandles.handle, handle))
-      .get()
-  );
+      .get();
+  return profile?.requestsOnly ? undefined : profile;
 }
 
 export function remainingHandleChanges(
@@ -50,7 +50,7 @@ export function remainingHandleChanges(
 
 export function saveSettings(
   ownerId: string,
-  settings: Pick<PaymentProfile, "handle" | "themeHue" | "displayName"> & {
+  settings: Pick<PaymentProfile, "handle" | "themeHue" | "requestsOnly" | "displayName"> & {
     avatar?: string | null;
   },
   confirmedHandle: string,
@@ -106,7 +106,10 @@ export function saveSettings(
 
 export function savePaymentMethods(
   ownerId: string,
-  methods: Omit<PaymentProfile, "handle" | "background" | "themeHue" | "displayName" | "avatar">,
+  methods: Omit<
+    PaymentProfile,
+    "handle" | "background" | "themeHue" | "requestsOnly" | "displayName" | "avatar"
+  >,
 ) {
   database.update(paymentProfiles).set(methods).where(eq(ownerColumn, ownerId)).run();
 }

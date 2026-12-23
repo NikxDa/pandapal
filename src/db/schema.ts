@@ -75,6 +75,7 @@ export const paymentProfiles = sqliteTable("payment_profiles", {
   wiseTag: text().notNull().default(""),
   revTag: text().notNull().default(""),
   weroContact: text().notNull().default(""),
+  requestsOnly: integer({ mode: "boolean" }).notNull().default(false),
   themeHue: integer().notNull().default(246),
   paypalUsername: text().notNull(),
   background: text({ enum: backgrounds }).notNull().default(defaultBackground),

@@ -26,16 +26,18 @@ const dateFormatter = new Intl.DateTimeFormat("de-DE", {
 <Admin title="Anfragen">
   {isReady && (
     <div class="admin__actions" slot="actions">
-      <button
-        class="quick-link"
-        hidden
-        data-copy={quickLink}
-        aria-label="Schnelllink kopieren"
-        title="Schnelllink kopieren"
-      >
-        <Icon name="link" size={16} />
-        <span aria-live="polite">Schnelllink</span>
-      </button>
+      {!profile.requestsOnly && (
+        <button
+          class="quick-link"
+          hidden
+          data-copy={quickLink}
+          aria-label="Schnelllink kopieren"
+          title="Schnelllink kopieren"
+        >
+          <Icon name="link" size={16} />
+          <span aria-live="polite">Schnelllink</span>
+        </button>
+      )}
       <Button type="button" popovertarget="new-request">
         <Icon name="plus" size={16} /> Neue Anfrage</Button>
     </div>

@@ -77,9 +77,32 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
       </label>
     </section>
     <section class="editor__section">
+      <h2>Zahlungslink</h2>
+      <label class="form__label public-link">
+        <span>
+          <span id="public-link-label">Allgemeinen Zahlungslink aktivieren</span>
+          <small id="public-link-description">
+            Über diesen Link kann jeder deine Zahlungsdaten sehen und den Betrag selbst festlegen.
+            Schaltest du ihn aus, können nur noch Personen deine Zahlungsdaten sehen, die den Link
+            zu einer Zahlungsanfrage haben.
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          name="publicLink"
+          checked={!profile?.requestsOnly}
+          aria-labelledby="public-link-label"
+          aria-describedby="public-link-description"
+        />
+      </label>
+    </section>
+    <section class="editor__section">
       <div class="editor__heading">
         <h2>Zahlungsseite</h2>
-        {isSetupComplete && <a href={siteOrigin + "/@" + profile.handle + "/25,50"}>Vorschau</a>}
+        {isSetupComplete && !profile.requestsOnly && (
+          <a href={siteOrigin + "/@" + profile.handle + "/25,50"}>Vorschau</a>
+        )}
       </div>
       <label class="form__label">
         Farbton
@@ -211,6 +234,45 @@ const isSetupComplete = profile && isPaymentEnabled(profile);
   }
   .profile-photo__file::file-selector-button:hover {
     background: var(--color-hover);
+  }
+  .public-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(var(--space-4), 3vw, var(--space-6));
+    cursor: pointer;
+  }
+  .public-link input {
+    appearance: none;
+    flex: none;
+    margin: 0;
+    width: 2.5rem;
+    padding: 3px;
+    border-radius: 2rem;
+    background: var(--color-muted);
+    cursor: pointer;
+  }
+  .public-link input::before {
+    content: "";
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: white;
+  }
+  .public-link input:checked {
+    background: var(--color-primary);
+  }
+  .public-link input:checked::before {
+    margin-inline-start: auto;
+  }
+  @media (forced-colors: active) {
+    .public-link input {
+      appearance: auto;
+    }
+    .public-link input::before {
+      display: none;
+    }
   }
   .profile-photo__remove {
     display: flex;
