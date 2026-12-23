@@ -1,0 +1,14 @@
+---
+import Checkout from "../[recipient]/[value].astro";
+import { auth } from "../../lib/auth";
+import { getOwnerProfile } from "../../db/payments";
+import { isPaymentEnabled } from "../../lib/payment";
+
+const session = await auth.api.getSession({ headers: Astro.request.headers });
+if (!session) return new Response(null, { status: 401 });
+const profile = getOwnerProfile(session.user.id);
+if (!profile || !isPaymentEnabled(profile)) return new Response(null, { status: 404 });
+Astro.response.headers.set("X-Frame-Options", "SAMEORIGIN");
+---
+
+<Checkout previewProfile={profile} />

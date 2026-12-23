@@ -19,14 +19,24 @@ import {
   formatDecimal,
   generateGiroCode,
 } from "../../lib/payment";
+import type { PaymentProfile } from "../../db/schema";
+
+interface Props {
+  previewProfile?: PaymentProfile;
+}
+const { previewProfile } = Astro.props;
 const { recipient = "", value = "" } = Astro.params;
 const paymentRequest = recipient === "r" ? getPaymentRequest(value) : undefined;
-const profile = paymentRequest
-  ? paymentRequest.profile
-  : recipient.startsWith("@")
-    ? getPublicProfile(recipient.slice(1))
-    : undefined;
-const amountInCents = paymentRequest?.amountInCents ?? parseAmountInCents(value);
+const profile =
+  previewProfile ??
+  (paymentRequest
+    ? paymentRequest.profile
+    : recipient.startsWith("@")
+      ? getPublicProfile(recipient.slice(1))
+      : undefined);
+const amountInCents = previewProfile
+  ? 2550
+  : (paymentRequest?.amountInCents ?? parseAmountInCents(value));
 if (profile && amountInCents && recipient.startsWith("@") && recipient !== "@" + profile.handle)
   return Astro.redirect("/@" + profile.handle + "/" + value + Astro.url.search, 307);
 if (
@@ -42,7 +52,7 @@ const path = Astro.url.pathname;
 const isConfirmed = paymentRequest?.status === "paid";
 const isReported = Boolean(paymentRequest?.paymentReportId);
 const methods = getPaymentMethods(profile, amountInCents);
-const requestedKind = Astro.url.searchParams.get("method");
+const requestedKind = previewProfile ? null : Astro.url.searchParams.get("method");
 const isSingleMethod = methods.length === 1;
 const selectedMethod =
   methods.find((method) => method.kind === requestedKind) ??
@@ -54,7 +64,7 @@ const isPaid =
   isConfirmed || isReported || (isQuickTransfer && Astro.url.searchParams.get("view") === "thanks");
 const isUndoAllowed = !isConfirmed && isReported && paymentRequest?.paymentReportId === reportId;
 
-if (Astro.request.method === "POST") {
+if (!previewProfile && Astro.request.method === "POST") {
   if (!paymentRequest) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const action = (await Astro.request.formData()).get("action");
   if (action === "report" && !isPaid) {
@@ -75,7 +85,8 @@ if (Astro.request.method === "POST") {
 }
 const transfer = isPaid ? undefined : selectedTransfer;
 const isQrTab = selectedMethod?.kind === "bank" && Astro.url.searchParams.get("tab") === "qr";
-const editedAmount = paymentRequest || isPaid ? null : Astro.url.searchParams.get("amount");
+const editedAmount =
+  previewProfile || paymentRequest || isPaid ? null : Astro.url.searchParams.get("amount");
 const editedCents = parseAmountInCents(editedAmount?.trim() ?? "");
 if (editedAmount !== null && !editedCents) {
   const query = transfer ? "?method=" + transfer.kind + (isQrTab ? "&tab=qr" : "") : "";
@@ -96,7 +107,12 @@ const qrImage =
 const amount = formatEuros(amountInCents);
 ---
 
-<PaymentLayout profile={profile} requestToken={paymentRequest?.token} amountInCents={amountInCents}>
+<PaymentLayout
+  preview={!!previewProfile}
+  profile={profile}
+  requestToken={paymentRequest?.token}
+  amountInCents={amountInCents}
+>
   {isPaid && <PaymentThanks isConfirmed={isConfirmed} isQuickLink={!paymentRequest} />}
   {!isPaid && (
     <header class="summary">
