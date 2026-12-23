@@ -1,4 +1,4 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["drizzle/**", "src/assets/preview-type.json"]
+  "ignorePatterns": ["CHANGELOG.md", "drizzle/**", "src/assets/preview-type.json"]
 }
