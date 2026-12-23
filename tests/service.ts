@@ -1,3 +1,4 @@
+import { maxHandleChanges } from "../src/lib/payment.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -213,19 +214,25 @@ test("SSR accounts, live profiles, isolation, status and logout", async (testCon
     "/payment-methods",
   );
   assert.match(await rename("taken", "second"), rejected);
-  assert.equal(await rename("third", "second"), saved);
-  assert.equal(await rename("last", "third"), saved);
-  assert.match(await rename("fourth_change", "last"), rejected);
-  assert.equal(await rename("last"), saved);
+  const previous = ["nik"];
+  let current = "second";
+  while (previous.length < maxHandleChanges) {
+    const next = "handle_" + (previous.length + 1);
+    assert.equal(await rename(next, current), saved);
+    previous.push(current);
+    current = next;
+  }
+  assert.match(await rename("over_limit", current), rejected);
+  assert.equal(await rename(current), saved);
   assert.doesNotMatch(await (await get("/settings", ownerCookie)).text(), /<dialog id="rename"/);
-  for (const old of ["nik", "second", "third"]) {
+  for (const old of previous) {
     for (const suffix of ["", "?amount=10", "/25,50?method=paypal&tab=qr"]) {
       const redirect = await get("/@" + old + suffix);
       assert.equal(redirect.status, 307);
-      assert.equal(redirect.headers.get("location"), "/@last" + suffix);
+      assert.equal(redirect.headers.get("location"), "/@" + current + suffix);
     }
   }
-  assert.equal((await get("/@last")).status, 200);
+  assert.equal((await get("/@" + current)).status, 200);
   await post(ownerCookie, "logout");
   assert.equal((await get("/dashboard", ownerCookie)).status, 302);
   await authenticate("a@example.org", "login");

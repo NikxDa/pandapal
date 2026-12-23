@@ -1,4 +1,4 @@
-import { isPaymentEnabled } from "../lib/payment";
+import { isPaymentEnabled, maxHandleChanges } from "../lib/payment";
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, getTableColumns, isNull, ne } from "drizzle-orm";
 import { database } from "./index";
@@ -35,8 +35,6 @@ export function getPublicProfile(handle: string) {
       .get()
   );
 }
-
-export const maxHandleChanges = 5;
 
 export function remainingHandleChanges(
   ownerId: string,
