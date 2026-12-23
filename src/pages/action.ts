@@ -6,6 +6,7 @@ import {
   savePaymentMethods,
   getOwnerProfile,
   createPaymentRequest,
+  editPaymentRequest,
   updateRequestStatus,
 } from "../db/payments";
 import {
@@ -102,11 +103,17 @@ export const POST: APIRoute = async ({ request, redirect, clientAddress }) => {
       return redirectWithError("/payment-methods", "Bitte bestätige dein aktuelles Passwort.");
     savePaymentMethods(ownerId, methods);
     return redirect(isConfigured ? "/payment-methods?saved=1" : "/dashboard", 303);
-  } else if (action === "create") {
+  } else if (action === "create" || action === "edit") {
     const amountInCents = parseAmountInCents(readField("amount"));
     const note = readField("note").trim();
     if (!amountInCents || note.length > 280)
       return redirectWithError("/dashboard", "Betrag oder Nachricht prüfen.");
+    if (action === "edit") {
+      const token = readField("token");
+      if (!editPaymentRequest(ownerId, token, amountInCents, note))
+        return redirectWithError("/dashboard", "Anfrage konnte nicht gespeichert werden.");
+      return redirect("/dashboard#r-" + token, 303);
+    }
     const token = createPaymentRequest(ownerId, amountInCents, note);
     if (!token) return redirect("/payment-methods", 303);
     return redirect("/dashboard#r-" + token, 303);
