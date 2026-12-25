@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/NikxDa/pandapal/compare/v1.0.0...v1.1.0) (2026-12-23)
+
+
+### Features
+
+* add live preview of payment page color ([#6](https://github.com/NikxDa/pandapal/issues/6)) ([9f100f4](https://github.com/NikxDa/pandapal/commit/9f100f45024526882e572be4eae6649c138ef63d))
+* allow disabling the public payment link ([#5](https://github.com/NikxDa/pandapal/issues/5)) ([f5bba67](https://github.com/NikxDa/pandapal/commit/f5bba673b1dd6ff215f146cf976a0381fc4512f4))
+
 ## 1.0.0 (2026-12-23)
 
 
